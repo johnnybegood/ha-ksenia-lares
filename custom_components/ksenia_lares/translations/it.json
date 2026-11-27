@@ -49,6 +49,25 @@
         }
     },
     "entity": {
+        "sensor": {
+            "temperature_indoor": { "name": "Temperatura interna" },
+            "temperature_outdoor": { "name": "Temperatura esterna" },
+            "battery_voltage": { "name": "Tensione batteria" },
+            "power_supply_voltage": { "name": "Tensione alimentatore" }
+        },
+        "binary_sensor": {
+            "low_battery": { "name": "Batteria scarica" },
+            "bad_battery": { "name": "Batteria guasta" },
+            "no_power_supply": { "name": "Mancanza rete" },
+            "ko_power_supply": { "name": "Guasto alimentatore" },
+            "low_power_supply": { "name": "Alimentazione bassa" },
+            "ko_gsm": { "name": "Guasto GSM" },
+            "ko_pstn": { "name": "Guasto linea PSTN" },
+            "ko_eth": { "name": "Guasto Ethernet" },
+            "ko_bus": { "name": "Guasto bus" },
+            "ko_fuses": { "name": "Guasto fusibili" },
+            "bus_peripherals": { "name": "Guasto periferiche bus" }
+        },
         "switch": {
             "bypass": {
                 "name": "Esclusione"

@@ -49,6 +49,25 @@
         }
     },
     "entity": {
+        "sensor": {
+            "temperature_indoor": { "name": "Indoor temperature" },
+            "temperature_outdoor": { "name": "Outdoor temperature" },
+            "battery_voltage": { "name": "Battery voltage" },
+            "power_supply_voltage": { "name": "Power supply voltage" }
+        },
+        "binary_sensor": {
+            "low_battery": { "name": "Battery low" },
+            "bad_battery": { "name": "Battery fault" },
+            "no_power_supply": { "name": "Mains power loss" },
+            "ko_power_supply": { "name": "Power supply fault" },
+            "low_power_supply": { "name": "Power supply low" },
+            "ko_gsm": { "name": "GSM fault" },
+            "ko_pstn": { "name": "PSTN line fault" },
+            "ko_eth": { "name": "Ethernet fault" },
+            "ko_bus": { "name": "Bus fault" },
+            "ko_fuses": { "name": "Fuse fault" },
+            "bus_peripherals": { "name": "Bus peripherals fault" }
+        },
         "switch": {
             "bypass": {
                 "name": "Bypass"
