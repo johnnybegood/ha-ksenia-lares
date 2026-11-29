@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<logs>
+    <log><type>3</type><trace><id>1532</id><time>15:51:10</time><data>27/11/2026</data><event>Reset Comunicazioni</event><generator></generator><means></means></trace></log>
+    <log><type>2</type><trace><id>1531</id><time>15:51:10</time><data>27/11/2026</data><event>Disinserimento  </event><generator>Partition A</generator><means>User 1</means></trace></log>
+    <log><type>2</type><trace><id>1530</id><time>15:51:10</time><data>27/11/2026</data><event>Disinserimento  </event><generator>Partition B</generator><means>User 1</means></trace></log>
+    <log><type>2</type><trace><id>1529</id><time>15:51:10</time><data>27/11/2026</data><event>Att. Led Verde  </event><generator>User 1</generator><means>Badge reader</means></trace></log>
+    <log><type>2</type><trace><id>1528</id><time>15:51:10</time><data>27/11/2026</data><event>Pin/Tag validi</event><generator>User 1</generator><means>Badge reader</means></trace></log>
+    <log><type>4</type><trace><id>1527</id><time>15:20:41</time><data>27/11/2026</data><event>Sabotaggio Centrale</event><generator></generator><means></means></trace></log>
+    <log><type>3</type><trace><id>1526</id><time>15:10:02</time><data>27/11/2026</data><event>Esclusione</event><generator>Zone 2</generator><means>User 1</means></trace></log>
+    <log><type>2</type><trace><id>1525</id><time>15:06:12</time><data>27/11/2026</data><event>Inserimento     </event><generator>Partition A</generator><means>User 1</means></trace></log>
+    <log><type>2</type><trace><id>1524</id><time>15:06:12</time><data>27/11/2026</data><event>Inserimento     </event><generator>Partition B</generator><means>User 1</means></trace></log>
+    <log><type>2</type><trace><id>1523</id><time>15:06:12</time><data>27/11/2026</data><event>Pin/Tag validi</event><generator>User 1</generator><means>Badge reader</means></trace></log>
+</logs>

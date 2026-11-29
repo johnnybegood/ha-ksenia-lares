@@ -68,6 +68,21 @@
       "ko_fuses": { "name": "Fuse fault" },
       "bus_peripherals": { "name": "Bus peripherals fault" }
     },
+    "event": {
+      "panel_log": {
+        "name": "Panel log",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "event": "Event",
+              "system": "System",
+              "tamper": "Tamper",
+              "other": "Other"
+            }
+          }
+        }
+      }
+    },
     "switch": {
       "bypass": {
         "name": "Bypass"

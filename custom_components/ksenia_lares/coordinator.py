@@ -15,6 +15,7 @@ from .const import (
     DATA_OUTPUTS,
     DATA_STATUS,
     DATA_FAULTS,
+    DATA_LOGS,
     DEFAULT_SCAN_INTERVAL,
 )
 
@@ -59,6 +60,8 @@ class LaresDataUpdateCoordinator(DataUpdateCoordinator):
             DATA_ZONES: zones,
             DATA_PARTITIONS: partitions,
             DATA_OUTPUTS: await self._async_fetch_optional("outputs", self.client.outputs),
+            # Every poll: events must be caught before newer ones push them out of log10.
+            DATA_LOGS: await self._async_fetch_optional("logs", self.client.logs),
             **self._slow_data,
         }
 

@@ -68,6 +68,21 @@
             "ko_fuses": { "name": "Guasto fusibili" },
             "bus_peripherals": { "name": "Guasto periferiche bus" }
         },
+        "event": {
+            "panel_log": {
+                "name": "Registro centrale",
+                "state_attributes": {
+                    "event_type": {
+                        "state": {
+                            "event": "Evento",
+                            "system": "Sistema",
+                            "tamper": "Sabotaggio",
+                            "other": "Altro"
+                        }
+                    }
+                }
+            }
+        },
         "switch": {
             "bypass": {
                 "name": "Esclusione"

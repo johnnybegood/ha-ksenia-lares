@@ -68,6 +68,21 @@
             "ko_fuses": { "name": "Falha dos fusíveis" },
             "bus_peripherals": { "name": "Falha dos periféricos do barramento" }
         },
+        "event": {
+            "panel_log": {
+                "name": "Registo da central",
+                "state_attributes": {
+                    "event_type": {
+                        "state": {
+                            "event": "Evento",
+                            "system": "Sistema",
+                            "tamper": "Sabotagem",
+                            "other": "Outro"
+                        }
+                    }
+                }
+            }
+        },
         "switch": {
             "bypass": {
                 "name": "Ignorar"

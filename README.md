@@ -14,6 +14,7 @@ Platform | Description
 `sensor` | For each partition, showing the ARM status. Indoor/outdoor temperature when the panel reports them; diagnostic battery and power supply voltage. 
 `alarm_control_panel` | ARM and disarm based on partitions and scenarios
 `switch` | Bypass zones/partitions
+`event` | Panel log: one event per new entry in the panel log (`event`, `system`, `tamper` or `other`), with its description, source and panel time.
 
 ## Requirements
 This integration relies on the web interface to be activated, this is not always the case. Please contact your alarm intaller for more information on activation.

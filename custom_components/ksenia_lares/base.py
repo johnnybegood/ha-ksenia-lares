@@ -263,6 +263,30 @@ class LaresBase:
             "power_supply_voltage": _parse_voltage(response.findtext("powerSupply/voltage")),
         }
 
+    async def logs(self) -> list[dict] | None:
+        """Get the latest 10 panel log entries, newest first."""
+        response = await self.get("log/log10.xml")
+
+        if response is None:
+            return None
+
+        entries = []
+        for log in response.findall("log"):
+            trace = log.find("trace")
+            if trace is None:
+                continue
+            entries.append({
+                "id": (trace.findtext("id") or "").strip(),
+                "type": (log.findtext("type") or "").strip(),
+                "date": (trace.findtext("data") or "").strip(),
+                "time": (trace.findtext("time") or "").strip(),
+                "event": (trace.findtext("event") or "").strip(),
+                "generator": (trace.findtext("generator") or "").strip(),
+                "means": (trace.findtext("means") or "").strip(),
+            })
+
+        return entries
+
     async def activate_scenario(self, scenario: int, code: str) -> bool:
         """Activate the given scenarios, requires the alarm code"""
         params = {

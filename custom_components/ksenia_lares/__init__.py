@@ -12,7 +12,7 @@ from .coordinator import LaresDataUpdateCoordinator
 from .const import DOMAIN, DATA_COORDINATOR, DATA_UPDATE_LISTENER, CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL
 
 CONFIG_SCHEMA = vol.Schema({DOMAIN: vol.Schema({})}, extra=vol.ALLOW_EXTRA)
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR, Platform.ALARM_CONTROL_PANEL, Platform.SWITCH]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR, Platform.ALARM_CONTROL_PANEL, Platform.SWITCH, Platform.EVENT]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):

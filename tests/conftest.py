@@ -35,6 +35,7 @@ def panel():
     # Optional pages unavailable by default: no temperature/voltage/fault entities.
     client.lares_status.return_value = None
     client.faults.return_value = None
+    client.logs.return_value = None
     with (
         patch("custom_components.ksenia_lares.LaresBase", return_value=client),
         patch("custom_components.ksenia_lares.config_flow.LaresBase", return_value=client),
