@@ -1,5 +1,6 @@
 """Base component for Lares"""
 import logging
+import re
 from typing import Any
 
 import aiohttp
@@ -9,9 +10,33 @@ from lxml.etree import Element
 
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, format_mac
 
-from .const import DOMAIN, MANUFACTURER, OUTPUT_ON_VALUE, OUTPUT_OFF_VALUE
+from .const import (
+    DOMAIN,
+    MANUFACTURER,
+    OUTPUT_ON_VALUE,
+    OUTPUT_OFF_VALUE,
+    FAULT_FIELDS,
+    FAULT_BUS_PERIPHERALS,
+    VOLTAGE_RAW_PER_VOLT,
+)
 
 _LOGGER = logging.getLogger(__name__)
+
+_TEMPERATURE = re.compile(r"^\s*([+-]?\d+(?:\.\d+)?)\s*C?\s*$")
+
+
+def _parse_temperature(text: str | None) -> float | None:
+    """Parse a panel temperature such as ' +20.8 C'; None if absent or invalid."""
+    match = _TEMPERATURE.match(text or "")
+    return float(match.group(1)) if match else None
+
+
+def _parse_voltage(text: str | None) -> float | None:
+    """Convert a raw faults.xml voltage reading to volts; None if invalid."""
+    try:
+        return round(int(text) / VOLTAGE_RAW_PER_VOLT, 2)
+    except (TypeError, ValueError):
+        return None
 
 
 class LaresBase:
@@ -197,6 +222,46 @@ class LaresBase:
             )
 
         return self._scenario_descriptions
+
+    async def lares_status(self) -> dict | None:
+        """Get panel status: indoor and outdoor temperature."""
+        response = await self.get("state/laresStatus.xml")
+
+        if response is None:
+            return None
+
+        return {
+            "temperature_indoor": _parse_temperature(response.findtext("temperature/indoor")),
+            "temperature_outdoor": _parse_temperature(response.findtext("temperature/outdoor")),
+        }
+
+    async def faults(self) -> dict | None:
+        """Get fault flags, which faults the panel monitors, and voltages."""
+        response = await self.get("faults/faults.xml")
+
+        if response is None:
+            return None
+
+        enabled = {}
+        active = {}
+        for key, (path, enabled_tag) in FAULT_FIELDS.items():
+            value = response.findtext(path)
+            if value is None:
+                continue
+            enabled[key] = (response.findtext(f"enabled/{enabled_tag}") or "").strip() == "1"
+            active[key] = value.strip() == "1"
+
+        peripherals = response.findtext("busPeripherals")
+        if peripherals is not None:
+            enabled[FAULT_BUS_PERIPHERALS] = True
+            active[FAULT_BUS_PERIPHERALS] = peripherals.strip() != "OK"
+
+        return {
+            "enabled": enabled,
+            "active": active,
+            "battery_voltage": _parse_voltage(response.findtext("battery/voltage")),
+            "power_supply_voltage": _parse_voltage(response.findtext("powerSupply/voltage")),
+        }
 
     async def activate_scenario(self, scenario: int, code: str) -> bool:
         """Activate the given scenarios, requires the alarm code"""
