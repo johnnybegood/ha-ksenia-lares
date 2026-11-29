@@ -122,6 +122,19 @@ async def test_log_failure_and_recovery(hass, entry, panel, freezer):
     assert _state(hass).attributes["log_id"] == "3"
 
 
+async def test_empty_first_read_is_not_a_baseline(hass, entry, panel, freezer):
+    # Seen on a real panel: a concurrent setup request returned an empty log.
+    panel.logs.return_value = []
+    await _setup(hass, entry)
+    panel.logs.return_value = HISTORY
+    await _poll(hass, freezer)
+    assert _state(hass).state == "unknown"  # Becomes history, nothing fired.
+
+    panel.logs.return_value = [_entry(3, "16:00:00"), *HISTORY]
+    await _poll(hass, freezer)
+    assert _state(hass).attributes["log_id"] == "3"
+
+
 async def test_no_entity_without_log(hass, entry, panel):
     await _setup(hass, entry)  # conftest: logs() returns None.
     assert _state(hass) is None

@@ -44,9 +44,11 @@ def _timestamp(entry: dict) -> datetime | None:
 class LaresLogEvent(CoordinatorEntity, EventEntity):
     """Fires one event per new panel log entry.
 
-    Entries present at startup are history and are not fired. Log ids are
-    not reliably increasing, so an entry is new when its (id, date, time) was
-    not seen before and it is not older than the newest entry already seen.
+    The first non-empty log read is history and is not fired: during setup
+    the panel can answer a concurrent request with an empty log, which must
+    not make the next read look like ten new events. Log ids are not reliably
+    increasing, so an entry is new when its (id, date, time) was not seen
+    before and it is not older than the newest entry already seen.
     """
 
     _attr_has_entity_name = True
@@ -85,6 +87,12 @@ class LaresLogEvent(CoordinatorEntity, EventEntity):
         """Fire events for new log entries, oldest first."""
         entries = self.coordinator.data.get(DATA_LOGS)
         if entries is None:
+            self.async_write_ha_state()
+            return
+
+        if not self._seen:
+            # No history yet (empty reads so far): this read becomes the history.
+            self._remember(entries)
             self.async_write_ha_state()
             return
 
