@@ -91,8 +91,9 @@ async def _setup(hass, entry):
     await hass.async_block_till_done()
 
 
-async def _poll(hass):
-    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=15))
+async def _poll(hass, freezer, seconds=15):
+    freezer.tick(timedelta(seconds=seconds))
+    async_fire_time_changed(hass, dt_util.utcnow())
     await hass.async_block_till_done()
 
 
@@ -101,7 +102,7 @@ def _state(hass, domain, unique_id):
     return hass.states.get(entity_id) if entity_id else None
 
 
-async def test_panel_entities(hass, entry, panel):
+async def test_panel_entities(hass, entry, panel, freezer):
     panel.lares_status.return_value = STATUS
     panel.faults.return_value = _faults()
     await _setup(hass, entry)
@@ -128,7 +129,27 @@ async def test_panel_entities(hass, entry, panel):
         assert registry.async_get(entity_id).entity_category == er.EntityCategory.DIAGNOSTIC
 
     panel.faults.return_value = _faults(low_battery=True)
-    await _poll(hass)
+    await _poll(hass, freezer, seconds=61)
+    assert _state(hass, "binary_sensor", "lares_fault_low_battery").state == "on"
+
+
+async def test_status_and_faults_polled_every_minute(hass, entry, panel, freezer):
+    panel.lares_status.return_value = STATUS
+    panel.faults.return_value = _faults()
+    await _setup(hass, entry)
+    status_calls, fault_calls = panel.lares_status.await_count, panel.faults.await_count
+    zone_calls = panel.zones.await_count
+
+    panel.faults.return_value = _faults(low_battery=True)
+    await _poll(hass, freezer, seconds=15)  # Regular poll: zones only.
+    assert panel.zones.await_count > zone_calls
+    assert (panel.lares_status.await_count, panel.faults.await_count) == (status_calls, fault_calls)
+    # Previous values are kept between slow updates.
+    assert _state(hass, "binary_sensor", "lares_fault_low_battery").state == "off"
+    assert _state(hass, "sensor", "lares_temperature_indoor").state == "20.8"
+
+    await _poll(hass, freezer, seconds=50)  # 65 s since the last slow update.
+    assert (panel.lares_status.await_count, panel.faults.await_count) == (status_calls + 1, fault_calls + 1)
     assert _state(hass, "binary_sensor", "lares_fault_low_battery").state == "on"
 
 
@@ -146,7 +167,7 @@ async def test_missing_outdoor_probe_creates_no_entity(hass, entry, panel):
     assert _state(hass, "sensor", "lares_temperature_outdoor") is None
 
 
-async def test_fault_failure_does_not_block_zones(hass, entry, panel):
+async def test_fault_failure_does_not_block_zones(hass, entry, panel, freezer):
     panel.lares_status.return_value = STATUS
     panel.faults.return_value = _faults()
     await _setup(hass, entry)
@@ -154,7 +175,7 @@ async def test_fault_failure_does_not_block_zones(hass, entry, panel):
     panel.zones.return_value = [{"status": "ALARM", "bypass": "UN_BYPASS"}]
     panel.faults.side_effect = AttributeError("'NoneType' object has no attribute 'text'")
     panel.lares_status.return_value = None
-    await _poll(hass)
+    await _poll(hass, freezer, seconds=61)
 
     assert _state(hass, "binary_sensor", "lares_zones_0").state == "on"
     assert _state(hass, "binary_sensor", "lares_fault_low_battery").state == "unavailable"
