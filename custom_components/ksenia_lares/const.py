@@ -9,6 +9,7 @@ DATA_PARTITIONS = "PARTITIONS"
 DATA_OUTPUTS = "OUTPUTS"
 DATA_STATUS = "STATUS"
 DATA_FAULTS = "FAULTS"
+DATA_CLOCK = "CLOCK"
 
 # faults.xml: entity key -> (path of the fault flag, tag under <enabled>).
 # A flag is "1" while the fault is active; the <enabled> tag says whether

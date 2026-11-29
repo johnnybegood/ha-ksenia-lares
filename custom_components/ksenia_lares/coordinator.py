@@ -1,5 +1,5 @@
 """The Ksenia Lares data update coordinator."""
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 import logging
 import async_timeout
 
@@ -15,6 +15,7 @@ from .const import (
     DATA_OUTPUTS,
     DATA_STATUS,
     DATA_FAULTS,
+    DATA_CLOCK,
     DEFAULT_SCAN_INTERVAL,
 )
 
@@ -23,6 +24,23 @@ _LOGGER = logging.getLogger(__name__)
 # Temperatures, voltages and faults change slowly; the panel's own web UI
 # also polls faults less often than zones. Fetch them at most this often.
 SLOW_UPDATE_INTERVAL = timedelta(seconds=60)
+
+
+def _with_drift(clock: dict | None) -> dict | None:
+    """Add the panel clock drift (seconds, panel minus Home Assistant local time).
+
+    The panel timestamp is its local wall-clock time encoded as UTC, so it is
+    compared with Home Assistant's local time, both without time zone.
+    """
+    if not clock or clock.get("timestamp") is None:
+        return clock
+    panel = datetime.fromtimestamp(clock["timestamp"], timezone.utc).replace(tzinfo=None)
+    local_now = dt_util.now().replace(tzinfo=None, microsecond=0)
+    return {
+        **clock,
+        "drift": round((panel - local_now).total_seconds()),
+        "panel_time": panel.isoformat(),
+    }
 
 
 class LaresDataUpdateCoordinator(DataUpdateCoordinator):
@@ -37,7 +55,7 @@ class LaresDataUpdateCoordinator(DataUpdateCoordinator):
             update_interval=timedelta(seconds=scan_interval),
         )
         self.client = client
-        self._slow_data = {DATA_STATUS: None, DATA_FAULTS: None}
+        self._slow_data = {DATA_STATUS: None, DATA_FAULTS: None, DATA_CLOCK: None}
         self._slow_updated = None
 
     async def _async_update_data(self) -> dict:
@@ -53,6 +71,9 @@ class LaresDataUpdateCoordinator(DataUpdateCoordinator):
             self._slow_data = {
                 DATA_STATUS: await self._async_fetch_optional("status", self.client.lares_status),
                 DATA_FAULTS: await self._async_fetch_optional("faults", self.client.faults),
+                DATA_CLOCK: _with_drift(
+                    await self._async_fetch_optional("clock", self.client.panel_clock)
+                ),
             }
 
         return {

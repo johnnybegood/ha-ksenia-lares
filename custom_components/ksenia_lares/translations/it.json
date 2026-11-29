@@ -53,7 +53,8 @@
             "temperature_indoor": { "name": "Temperatura interna" },
             "temperature_outdoor": { "name": "Temperatura esterna" },
             "battery_voltage": { "name": "Tensione batteria" },
-            "power_supply_voltage": { "name": "Tensione alimentatore" }
+            "power_supply_voltage": { "name": "Tensione alimentatore" },
+            "clock_drift": { "name": "Scostamento orologio centrale" }
         },
         "binary_sensor": {
             "low_battery": { "name": "Batteria scarica" },

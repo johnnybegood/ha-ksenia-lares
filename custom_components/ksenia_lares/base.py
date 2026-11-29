@@ -223,6 +223,28 @@ class LaresBase:
 
         return self._scenario_descriptions
 
+    async def panel_clock(self) -> dict | None:
+        """Get the panel clock and web server versions from generalInfo.xml.
+
+        The timestamp is the panel's local wall-clock time encoded as if it
+        were UTC (seconds since the epoch), not a real UTC timestamp.
+        """
+        response = await self.get("info/generalInfo.xml")
+
+        if response is None:
+            return None
+
+        try:
+            timestamp = int((response.findtext("timestamp") or "").strip())
+        except ValueError:
+            timestamp = None
+
+        return {
+            "timestamp": timestamp,
+            "web_server_firmware": (response.findtext("webServerFW") or "").strip() or None,
+            "web_server_html": (response.findtext("webServerHTML") or "").strip() or None,
+        }
+
     async def lares_status(self) -> dict | None:
         """Get panel status: indoor and outdoor temperature."""
         response = await self.get("state/laresStatus.xml")
