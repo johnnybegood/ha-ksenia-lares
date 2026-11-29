@@ -14,14 +14,17 @@ from homeassistant.helpers.update_coordinator import (
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory, UnitOfElectricPotential, UnitOfTemperature
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .coordinator import log_entry_attributes, log_entry_text
 from .const import (
     DOMAIN,
     DATA_PARTITIONS,
     DATA_STATUS,
     DATA_FAULTS,
+    DATA_LOGS,
+    DATA_LOG_NEW,
     PARTITION_STATUS_DISARMED,
     PARTITION_STATUS_ARMED,
     PARTITION_STATUS_ARMED_IMMEDIATE,
@@ -113,6 +116,9 @@ async def async_setup_entry(
         if _panel_value(coordinator.data, description) is not None
     )
 
+    if coordinator.data.get(DATA_LOGS) is not None:
+        async_add_entities([LaresLastLogSensor(coordinator, device_info)])
+
 
 class LaresSensor(CoordinatorEntity, SensorEntity):
     """An implementation of a Lares partition sensor."""
@@ -182,3 +188,50 @@ class LaresPanelSensor(CoordinatorEntity, SensorEntity):
     def native_value(self):
         """Return the current value."""
         return _panel_value(self.coordinator.data, self.entity_description)
+
+
+class LaresLastLogSensor(CoordinatorEntity, SensorEntity):
+    """Text of the latest panel log entry, e.g. 'Disinserimento · Zone A · User'.
+
+    When one poll brings several new entries (arming writes several at once),
+    each is written as its own state, so the logbook and history keep all of them.
+    """
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "last_log_entry"
+    _attr_icon = "mdi:text-box-outline"
+
+    def __init__(self, coordinator, device_info) -> None:
+        """Initialize with the newest entry already in the panel log."""
+        super().__init__(coordinator)
+
+        self._attr_unique_id = "lares_last_log_entry"
+        self._attr_device_info = device_info
+        logs = coordinator.data.get(DATA_LOGS) or []
+        self._show(logs[0] if logs else None)
+
+    def _show(self, entry: dict | None) -> None:
+        self._attr_native_value = log_entry_text(entry) if entry else None
+        self._attr_extra_state_attributes = log_entry_attributes(entry) if entry else {}
+
+    @property
+    def available(self) -> bool:
+        """Unavailable while the log cannot be read."""
+        return super().available and self.coordinator.data.get(DATA_LOGS) is not None
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Write one state per new log entry, oldest first."""
+        new = self.coordinator.data.get(DATA_LOG_NEW) or []
+        if self._attr_native_value is None and not new:
+            # Started with an empty log read: show the newest entry once known.
+            logs = self.coordinator.data.get(DATA_LOGS) or []
+            self._show(logs[0] if logs else None)
+
+        if not new:
+            self.async_write_ha_state()
+            return
+
+        for entry in new:
+            self._show(entry)
+            self.async_write_ha_state()

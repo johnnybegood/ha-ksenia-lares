@@ -53,7 +53,8 @@
       "temperature_indoor": { "name": "Indoor temperature" },
       "temperature_outdoor": { "name": "Outdoor temperature" },
       "battery_voltage": { "name": "Battery voltage" },
-      "power_supply_voltage": { "name": "Power supply voltage" }
+      "power_supply_voltage": { "name": "Power supply voltage" },
+      "last_log_entry": { "name": "Last panel event" }
     },
     "binary_sensor": {
       "low_battery": { "name": "Battery low" },

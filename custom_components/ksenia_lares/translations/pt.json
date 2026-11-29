@@ -53,7 +53,8 @@
             "temperature_indoor": { "name": "Temperatura interior" },
             "temperature_outdoor": { "name": "Temperatura exterior" },
             "battery_voltage": { "name": "Tensão da bateria" },
-            "power_supply_voltage": { "name": "Tensão da fonte de alimentação" }
+            "power_supply_voltage": { "name": "Tensão da fonte de alimentação" },
+            "last_log_entry": { "name": "Último evento da central" }
         },
         "binary_sensor": {
             "low_battery": { "name": "Bateria fraca" },

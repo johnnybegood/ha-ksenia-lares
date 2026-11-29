@@ -10,6 +10,7 @@ DATA_OUTPUTS = "OUTPUTS"
 DATA_STATUS = "STATUS"
 DATA_FAULTS = "FAULTS"
 DATA_LOGS = "LOGS"
+DATA_LOG_NEW = "LOG_NEW"  # Log entries new since the previous poll, oldest first.
 
 # log10.xml <type> -> event entity event type. Observed: 2 for arm/disarm,
 # scenarios and keys, 3 for communications, bypass and maintenance, 4 for

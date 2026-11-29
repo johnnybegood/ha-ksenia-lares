@@ -3,13 +3,12 @@ from datetime import timedelta
 from pathlib import Path
 from unittest.mock import AsyncMock
 
+from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
-from homeassistant.util import dt as dt_util
 from lxml import etree
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.ksenia_lares.base import LaresBase
-from custom_components.ksenia_lares.const import DOMAIN
+from custom_components.ksenia_lares.const import DATA_COORDINATOR, DOMAIN
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -46,8 +45,10 @@ async def _setup(hass, entry):
 
 
 async def _poll(hass, freezer):
+    """One coordinator poll, 15 s later; refreshed directly to be deterministic."""
     freezer.tick(timedelta(seconds=15))
-    async_fire_time_changed(hass, dt_util.utcnow())
+    coordinator = next(iter(hass.data[DOMAIN].values()))[DATA_COORDINATOR]
+    await coordinator.async_refresh()
     await hass.async_block_till_done()
 
 
@@ -70,7 +71,7 @@ async def test_new_entries_fire_events_oldest_first(hass, entry, panel, freezer)
     await _setup(hass, entry)
 
     fired = []
-    hass.bus.async_listen("state_changed", lambda e: fired.append(e.data["new_state"]))
+    hass.bus.async_listen("state_changed", callback(lambda e: fired.append(e.data["new_state"])))
     tamper = _entry(4, "16:05:00", type_="4", event="Sabotaggio Centrale")
     panel.logs.return_value = [tamper, _entry(3, "16:00:00"), *HISTORY]
     await _poll(hass, freezer)
@@ -138,3 +139,58 @@ async def test_empty_first_read_is_not_a_baseline(hass, entry, panel, freezer):
 async def test_no_entity_without_log(hass, entry, panel):
     await _setup(hass, entry)  # conftest: logs() returns None.
     assert _state(hass) is None
+    assert _sensor(hass) is None
+
+
+def _sensor(hass):
+    entity_id = er.async_get(hass).async_get_entity_id("sensor", DOMAIN, "lares_last_log_entry")
+    return hass.states.get(entity_id) if entity_id else None
+
+
+async def test_last_event_sensor_starts_with_newest_entry(hass, entry, panel):
+    panel.logs.return_value = HISTORY
+    await _setup(hass, entry)
+    state = _sensor(hass)
+    assert state.state == "Inserimento · Partition A · User 1"
+    assert state.attributes["friendly_name"] == "Test Lares Last panel event"
+    assert state.attributes["log_id"] == "2"
+    assert state.attributes["panel_time"] == "15:06:12"
+
+
+async def test_last_event_sensor_writes_each_new_entry(hass, entry, panel, freezer):
+    panel.logs.return_value = HISTORY
+    await _setup(hass, entry)
+
+    states = []
+
+    @callback  # Runs in the event loop, so states are recorded in write order.
+    def _record(event):
+        if event.data["entity_id"] == _sensor(hass).entity_id:
+            states.append(event.data["new_state"].state)
+
+    hass.bus.async_listen("state_changed", _record)
+    tamper = {**_entry(4, "16:05:00", type_="4", event="Sabotaggio Centrale"), "generator": "", "means": ""}
+    panel.logs.return_value = [tamper, _entry(3, "16:00:00", event="Disinserimento"), *HISTORY]
+    await _poll(hass, freezer)
+
+    assert states == ["Disinserimento · Partition A · User 1", "Sabotaggio Centrale"]
+    assert _sensor(hass).attributes["log_type"] == "4"
+
+    await _poll(hass, freezer)  # Nothing new: no further states.
+    assert len(states) == 2
+
+
+async def test_last_event_sensor_after_empty_first_read(hass, entry, panel, freezer):
+    panel.logs.return_value = []
+    await _setup(hass, entry)
+    assert _sensor(hass).state == "unknown"
+
+    panel.logs.return_value = HISTORY
+    await _poll(hass, freezer)
+    assert _sensor(hass).state == "Inserimento · Partition A · User 1"
+
+
+def test_log_entry_text_is_capped():
+    from custom_components.ksenia_lares.coordinator import log_entry_text
+    assert len(log_entry_text({**_entry(1), "event": "x" * 300})) == 255
+    assert log_entry_text({**_entry(1), "generator": "", "means": ""}) == "Inserimento"
