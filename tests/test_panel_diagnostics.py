@@ -4,13 +4,11 @@ from pathlib import Path
 from unittest.mock import AsyncMock
 
 from homeassistant.helpers import entity_registry as er
-from homeassistant.util import dt as dt_util
 from lxml import etree
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
 import pytest
 
 from custom_components.ksenia_lares.base import LaresBase, _parse_temperature, _parse_voltage
-from custom_components.ksenia_lares.const import DOMAIN
+from custom_components.ksenia_lares.const import DATA_COORDINATOR, DOMAIN
 
 FIXTURES = Path(__file__).parent / "fixtures"
 MONITORED = {
@@ -92,8 +90,10 @@ async def _setup(hass, entry):
 
 
 async def _poll(hass, freezer, seconds=15):
+    """One coordinator poll after `seconds`; refreshed directly to be deterministic."""
     freezer.tick(timedelta(seconds=seconds))
-    async_fire_time_changed(hass, dt_util.utcnow())
+    coordinator = next(iter(hass.data[DOMAIN].values()))[DATA_COORDINATOR]
+    await coordinator.async_refresh()
     await hass.async_block_till_done()
 
 
