@@ -17,6 +17,8 @@ from .const import (
     DOMAIN,
     DATA_ZONES,
     DATA_OUTPUTS,
+    DATA_PARTITIONS,
+    PARTITION_STATUS_DISARMED,
     ZONE_BYPASS_ON,
     ZONE_STATUS_NOT_USED,
     OUTPUT_STATUS_ON,
@@ -61,6 +63,14 @@ async def async_setup_entry(
             options,
         )
         for idx, output in enumerate(coordinator.data.get(DATA_OUTPUTS) or [])
+    )
+
+    # One arm/disarm switch per named partition; disabled by default (opt-in).
+    partition_descriptions = await coordinator.client.partition_descriptions() or []
+    async_add_entities(
+        LaresPartitionArmSwitch(coordinator, idx, description, device_info, options)
+        for idx, description in enumerate(partition_descriptions)
+        if description and idx < len(coordinator.data[DATA_PARTITIONS])
     )
 
 
@@ -190,3 +200,65 @@ class LaresOutputSwitch(CoordinatorEntity, SwitchEntity):
             raise HomeAssistantError(f"The panel rejected the command for output {self._idx + 1}")
 
         await self._coordinator.async_request_refresh()
+
+
+class LaresPartitionArmSwitch(CoordinatorEntity, SwitchEntity):
+    """Arm (with exit delay) or disarm a single partition.
+
+    On while the partition is anything but disarmed (arming, armed, alarm).
+    Disabled by default: arming bypasses the scenario mapping of the alarm
+    panel, so users opt in per partition. Uses the PIN from the options.
+    """
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "partition_arm"
+    _attr_device_class = SwitchDeviceClass.SWITCH
+    _attr_icon = "mdi:shield-lock-outline"
+    _attr_entity_registry_enabled_default = False
+
+    def __init__(self, coordinator: LaresDataUpdateCoordinator, idx: int, description: str, device_info: dict, options: dict) -> None:
+        """Initialize the switch."""
+        super().__init__(coordinator)
+
+        self._idx = idx
+        self._pin = options[CONF_PIN]
+
+        self._attr_unique_id = f"lares_partition_arm_{idx}"
+        self._attr_device_info = device_info
+        self._attr_translation_placeholders = {"partition": description}
+
+    @property
+    def _status(self) -> str | None:
+        partitions = (self.coordinator.data or {}).get(DATA_PARTITIONS) or []
+        return partitions[self._idx]["status"] if self._idx < len(partitions) else None
+
+    @property
+    def available(self) -> bool:
+        """Unavailable while the partition status is unknown."""
+        return super().available and self._status is not None
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return true unless the partition is disarmed."""
+        status = self._status
+        return None if status is None else status != PARTITION_STATUS_DISARMED
+
+    async def async_turn_on(self, **kwargs):
+        """Arm the partition."""
+        await self._async_set(True)
+
+    async def async_turn_off(self, **kwargs):
+        """Disarm the partition."""
+        await self._async_set(False)
+
+    async def _async_set(self, arm: bool) -> None:
+        """Send the command and surface failures to the caller."""
+        if self._pin is None:
+            raise ServiceValidationError(
+                "A PIN must be configured in the integration options to arm or disarm partitions"
+            )
+
+        if not await self.coordinator.client.set_partition(self._idx, self._pin, arm):
+            raise HomeAssistantError(f"The panel rejected the command for partition {self._idx + 1}")
+
+        await self.coordinator.async_request_refresh()

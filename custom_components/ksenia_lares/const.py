@@ -30,6 +30,10 @@ PARTITION_STATUS_ARMING = "EXIT"
 PARTITION_STATUS_PENDING = "PREALARM"
 PARTITION_STATUS_ALARM = "ALARM"
 
+# setArmPartition partitionValue (seen in captures of the panel's web UI).
+PARTITION_ARM_VALUE = 1  # Arm with exit delay.
+PARTITION_DISARM_VALUE = 3
+
 CONF_PIN = "pin"
 CONF_SCAN_INTERVAL = "scan_interval"
 DEFAULT_SCAN_INTERVAL = 10
