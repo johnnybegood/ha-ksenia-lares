@@ -1,4 +1,6 @@
 """Base component for Lares"""
+import asyncio
+from functools import partial
 import logging
 from typing import Any
 
@@ -40,7 +42,11 @@ class LaresBase:
         if response is None:
             return None
 
-        mac = get_mac_address(ip=self._ip)
+        # getmac reads the ARP table and may run system commands: keep it
+        # off the event loop.
+        mac = await asyncio.get_running_loop().run_in_executor(
+            None, partial(get_mac_address, ip=self._ip)
+        )
         unique_id = str(mac)
 
         if mac is None:
