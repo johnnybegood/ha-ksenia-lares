@@ -49,6 +49,41 @@
         }
     },
     "entity": {
+        "sensor": {
+            "temperature_indoor": { "name": "Temperatura interior" },
+            "temperature_outdoor": { "name": "Temperatura exterior" },
+            "battery_voltage": { "name": "Tensão da bateria" },
+            "power_supply_voltage": { "name": "Tensão da fonte de alimentação" },
+            "last_log_entry": { "name": "Último evento da central" }
+        },
+        "binary_sensor": {
+            "low_battery": { "name": "Bateria fraca" },
+            "bad_battery": { "name": "Falha da bateria" },
+            "no_power_supply": { "name": "Falta de energia" },
+            "ko_power_supply": { "name": "Falha da fonte de alimentação" },
+            "low_power_supply": { "name": "Alimentação baixa" },
+            "ko_gsm": { "name": "Falha GSM" },
+            "ko_pstn": { "name": "Falha da linha PSTN" },
+            "ko_eth": { "name": "Falha Ethernet" },
+            "ko_bus": { "name": "Falha do barramento" },
+            "ko_fuses": { "name": "Falha dos fusíveis" },
+            "bus_peripherals": { "name": "Falha dos periféricos do barramento" }
+        },
+        "event": {
+            "panel_log": {
+                "name": "Registo da central",
+                "state_attributes": {
+                    "event_type": {
+                        "state": {
+                            "event": "Evento",
+                            "system": "Sistema",
+                            "tamper": "Sabotagem",
+                            "other": "Outro"
+                        }
+                    }
+                }
+            }
+        },
         "switch": {
             "bypass": {
                 "name": "Ignorar"
