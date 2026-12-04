@@ -40,7 +40,7 @@ async def test_setup_unload_stops_polling(hass, entry, panel):
     registry = er.async_get(hass)
     entities = er.async_entries_for_config_entry(registry, entry.entry_id)
     assert {entity.domain for entity in entities} == {"sensor", "binary_sensor", "switch", "alarm_control_panel"}
-    assert len(entities) == 5
+    assert len(entities) == 6  # Includes the partition arm switch, disabled by default.
     coordinator = hass.data[DOMAIN][entry.entry_id][DATA_COORDINATOR]
     panel.zones.reset_mock()
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=15))
@@ -54,7 +54,11 @@ async def test_setup_unload_stops_polling(hass, entry, panel):
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=60))
     await hass.async_block_till_done()
     panel.zones.assert_not_awaited()
-    assert all(hass.states.get(entity.entity_id).state == "unavailable" for entity in entities)
+    assert all(
+        hass.states.get(entity.entity_id).state == "unavailable"
+        for entity in entities
+        if not entity.disabled
+    )
 
 
 async def test_options_reload_without_duplicate_entities(hass, entry, panel):
