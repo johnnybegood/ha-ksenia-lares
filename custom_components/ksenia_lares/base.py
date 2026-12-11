@@ -1,13 +1,13 @@
 """Base component for Lares"""
 import logging
 from typing import Any
-from urllib.parse import urlparse
 
 import aiohttp
 from getmac import get_mac_address
 from lxml import etree
 from lxml.etree import Element
 
+from homeassistant.const import CONF_SSL
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, format_mac
 
 from .const import DOMAIN, MANUFACTURER, OUTPUT_ON_VALUE, OUTPUT_OFF_VALUE
@@ -26,19 +26,12 @@ class LaresBase:
 
         self._auth = aiohttp.BasicAuth(username, password)
 
-        # The host may be a bare IP/hostname (the common case) or a full URL
-        # with a scheme (e.g. when the panel is reached through an HTTPS reverse
-        # proxy). When a scheme is given, honour it together with any port in
-        # the URL; otherwise default to http:// on the configured port.
-        if "://" in host:
-            parsed = urlparse(host)
-            self._ip = parsed.hostname
-            self._port = parsed.port if parsed.port is not None else port
-            self._host = f"{parsed.scheme}://{parsed.netloc}"
-        else:
-            self._ip = host
-            self._port = port
-            self._host = f"http://{host}:{self._port}"
+        self._ip = host
+        self._port = port
+        scheme = "https" if data.get(CONF_SSL, False) else "http"
+        # IPv6 literals need brackets in URLs, but keep the stored identity intact.
+        url_host = f"[{host}]" if ":" in host and not host.startswith("[") else host
+        self._host = f"{scheme}://{url_host}:{port}"
 
         self._model = None
         self._info = None
