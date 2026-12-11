@@ -7,6 +7,7 @@ from getmac import get_mac_address
 from lxml import etree
 from lxml.etree import Element
 
+from homeassistant.const import CONF_SSL
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, format_mac
 
 from .const import DOMAIN, MANUFACTURER, OUTPUT_ON_VALUE, OUTPUT_OFF_VALUE
@@ -24,9 +25,14 @@ class LaresBase:
         port = data["port"]
 
         self._auth = aiohttp.BasicAuth(username, password)
+
         self._ip = host
         self._port = port
-        self._host = f"http://{host}:{self._port}"
+        scheme = "https" if data.get(CONF_SSL, False) else "http"
+        # IPv6 literals need brackets in URLs, but keep the stored identity intact.
+        url_host = f"[{host}]" if ":" in host and not host.startswith("[") else host
+        self._host = f"{scheme}://{url_host}:{port}"
+
         self._model = None
         self._info = None
         self._zone_descriptions = None

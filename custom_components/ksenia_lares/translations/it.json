@@ -6,7 +6,8 @@
         "error": {
             "cannot_connect": "Connessione non riuscita",
             "invalid_auth": "Autenticazione non valida",
-            "unknown": "Errore imprevisto"
+            "unknown": "Errore imprevisto",
+            "invalid_host": "Inserisci solo un nome host o un indirizzo IP. Usa i campi separati Porta e Usa HTTPS."
         },
         "step": {
             "user": {
@@ -14,7 +15,13 @@
                     "host": "Host",
                     "port": "Porta",
                     "password": "Password",
-                    "username": "Nome utente"
+                    "username": "Nome utente",
+                    "ssl": "Usa HTTPS"
+                },
+                "data_description": {
+                    "host": "Inserisci solo il nome host o l’indirizzo IP della centrale, senza schema, porta o percorso.",
+                    "port": "La porta viene sempre usata come indicato. Per HTTPS standard, inserisci 443.",
+                    "ssl": "Abilita HTTPS per una centrale o un proxy inverso con un certificato attendibile. La porta non cambia. I prefissi di percorso del proxy non sono supportati."
                 }
             }
         }

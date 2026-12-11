@@ -1,11 +1,14 @@
 """Config flow for Ksenia Lares Alarm integration."""
 import logging
+from ipaddress import ip_address
+import re
 from typing import Any
 
 import voluptuous as vol
 import homeassistant.helpers.config_validation as cv
 
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.const import CONF_SSL
 from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
@@ -35,10 +38,32 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
     {
         vol.Required("host"): str,
         vol.Required("port", default=4202): int,
+        vol.Optional(CONF_SSL, default=False): bool,
         vol.Required("username"): str,
         vol.Required("password"): str,
     }
 )
+
+
+def _validate_host(host: str) -> None:
+    """Accept only a bare hostname or IP address, never URL components."""
+    if not host or any(char.isspace() or char in "/\\@?#%[]" for char in host):
+        raise InvalidHost
+    try:
+        ip_address(host)
+        return
+    except ValueError:
+        pass
+
+    try:
+        hostname = host.removesuffix(".").encode("idna").decode("ascii")
+    except UnicodeError as err:
+        raise InvalidHost from err
+    if len(hostname) > 253 or not all(
+        re.fullmatch(r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?", label)
+        for label in hostname.split(".")
+    ):
+        raise InvalidHost
 
 
 async def validate_input(hass: HomeAssistant, data):
@@ -46,6 +71,7 @@ async def validate_input(hass: HomeAssistant, data):
 
     Data has the keys from STEP_USER_DATA_SCHEMA with values provided by the user.
     """
+    _validate_host(data["host"])
     client = LaresBase(data)
 
     info = await client.info()
@@ -81,6 +107,8 @@ class LaresConfigFlow(ConfigFlow, domain=DOMAIN):
 
         try:
             info = await validate_input(self.hass, user_input)
+        except InvalidHost:
+            errors["host"] = "invalid_host"
         except CannotConnect:
             errors["base"] = "cannot_connect"
         except InvalidAuth:
@@ -164,6 +192,10 @@ class LaresOptionsFlowHandler(OptionsFlow):
 
 class CannotConnect(HomeAssistantError):
     """Error to indicate we cannot connect."""
+
+
+class InvalidHost(HomeAssistantError):
+    """Error to indicate the host contains more than a hostname or IP address."""
 
 
 class InvalidAuth(HomeAssistantError):

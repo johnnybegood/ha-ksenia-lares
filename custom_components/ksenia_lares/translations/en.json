@@ -6,7 +6,8 @@
         "error": {
             "cannot_connect": "Failed to connect",
             "invalid_auth": "Invalid authentication",
-            "unknown": "Unexpected error"
+            "unknown": "Unexpected error",
+            "invalid_host": "Enter a hostname or IP address only. Use the separate Port and Use HTTPS fields."
         },
         "step": {
             "user": {
@@ -14,7 +15,13 @@
                     "host": "Host",
                     "port": "Port",
                     "password": "Password",
-                    "username": "Username"
+                    "username": "Username",
+                    "ssl": "Use HTTPS"
+                },
+                "data_description": {
+                    "host": "Enter only the panel hostname or IP address, without a scheme, port or path.",
+                    "port": "The port is always used as entered. For standard HTTPS, enter 443.",
+                    "ssl": "Enable HTTPS for a panel or reverse proxy with a trusted certificate. This does not change the port. Proxy path prefixes are not supported."
                 }
             }
         }
