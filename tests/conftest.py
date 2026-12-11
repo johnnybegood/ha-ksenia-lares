@@ -28,6 +28,10 @@ def panel():
     client.scenario_descriptions.return_value = ["Disarm", "Away", "Home"]
     client.zones.return_value = [{"status": "NORMAL", "bypass": "UN_BYPASS"}]
     client.partitions.return_value = [{"status": "DISARMED"}]
+    client.output_descriptions.return_value = ["Test output"]
+    client.outputs.return_value = [
+        {"status": "OFF", "type": "DIGITAL", "value": "0", "noPin": False, "remoteControl": True}
+    ]
     with (
         patch("custom_components.ksenia_lares.LaresBase", return_value=client),
         patch("custom_components.ksenia_lares.config_flow.LaresBase", return_value=client),
@@ -42,6 +46,7 @@ def entry(hass):
         data={"host": "panel.invalid", "port": 4202, "username": "test", "password": "test"},
         options={
             "pin": "739182",
+            "scan_interval": 10,
             "scenario_disarm": "Disarm",
             "scenario_away": "Away",
             "partition_away": ["Test partition"],
