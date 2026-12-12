@@ -11,7 +11,14 @@ from lxml.etree import Element
 
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, format_mac
 
-from .const import DOMAIN, MANUFACTURER, OUTPUT_ON_VALUE, OUTPUT_OFF_VALUE
+from .const import (
+    DOMAIN,
+    MANUFACTURER,
+    OUTPUT_ON_VALUE,
+    OUTPUT_OFF_VALUE,
+    PARTITION_ARM_VALUE,
+    PARTITION_DISARM_VALUE,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -239,6 +246,15 @@ class LaresBase:
         }
 
         return await self.send_command("setOutput", code, params)
+
+    async def set_partition(self, partition: int, code: str, arm: bool) -> bool:
+        """Arm (with exit delay) or disarm a single partition, requires the alarm code"""
+        params = {
+            "partitionId": partition,  # 0-indexed, like partitionsStatus
+            "partitionValue": PARTITION_ARM_VALUE if arm else PARTITION_DISARM_VALUE,
+        }
+
+        return await self.send_command("setArmPartition", code, params)
 
     async def get_descriptions(self, path: str, element: str) -> dict | None:
         """Get descriptions"""

@@ -35,7 +35,7 @@
           "scenario_night": "Night scenario"
         },
         "data_description": {
-          "pin": "PIN to use for zone/partition bypass and output control",
+          "pin": "PIN to use for zone bypass, output control and arming/disarming single partitions",
           "scan_interval": "How often (in seconds) to poll the panel. Shorter intervals increase traffic to the panel; longer intervals delay alarm, partition and bypass status updates, and brief zone activations can be missed between polls.",
           "scenario_disarm": "Select the scenario to activate to disarm",
           "partition_away": "Select all partitions that need to armed for away state",
@@ -50,6 +50,9 @@
   },
   "entity": {
     "switch": {
+      "partition_arm": {
+        "name": "Arm {partition}"
+      },
       "bypass": {
         "name": "Bypass"
       }
