@@ -8,8 +8,15 @@ from homeassistant.core import HomeAssistant
 from homeassistant.const import Platform
 
 from .base import LaresBase
-from .coordinator import LaresDataUpdateCoordinator
-from .const import DOMAIN, DATA_COORDINATOR, DATA_UPDATE_LISTENER, CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL
+from .coordinator import LaresDataUpdateCoordinator, LaresDiagnosticsCoordinator
+from .const import (
+    DOMAIN,
+    DATA_COORDINATOR,
+    DATA_DIAGNOSTICS_COORDINATOR,
+    DATA_UPDATE_LISTENER,
+    CONF_SCAN_INTERVAL,
+    DEFAULT_SCAN_INTERVAL,
+)
 
 CONFIG_SCHEMA = vol.Schema({DOMAIN: vol.Schema({})}, extra=vol.ALLOW_EXTRA)
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR, Platform.ALARM_CONTROL_PANEL, Platform.SWITCH]
@@ -21,14 +28,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     client = LaresBase(entry.data)
     scan_interval = entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
     coordinator = LaresDataUpdateCoordinator(hass, client, scan_interval)
+    diagnostics = LaresDiagnosticsCoordinator(hass, client)
 
     # Preload device info
     await client.device_info()
+
+    # Platforms decide at setup which diagnostic entities the panel supports.
+    await diagnostics.async_refresh()
+    entry.async_on_unload(diagnostics.async_shutdown)
 
     unsub_options_update_listener = entry.add_update_listener(options_update_listener)
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {
         DATA_COORDINATOR: coordinator,
+        DATA_DIAGNOSTICS_COORDINATOR: diagnostics,
         DATA_UPDATE_LISTENER: unsub_options_update_listener,
     }
 

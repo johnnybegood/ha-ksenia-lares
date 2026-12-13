@@ -1,4 +1,5 @@
 """Constants for the Ksenia Lares Alarm integration."""
+from datetime import timedelta
 
 DOMAIN = "ksenia_lares"
 MANUFACTURER = "KSENIA"
@@ -56,6 +57,8 @@ PARTITION_STATUS_ALARM = "ALARM"
 CONF_PIN = "pin"
 CONF_SCAN_INTERVAL = "scan_interval"
 DEFAULT_SCAN_INTERVAL = 10
+# Temperatures, voltages and faults are polled by their own coordinator.
+DIAGNOSTICS_SCAN_INTERVAL = timedelta(seconds=60)
 
 CONF_PARTITION_AWAY = "partition_away"
 CONF_PARTITION_HOME = "partition_home"
@@ -67,4 +70,5 @@ CONF_SCENARIO_NIGHT = "scenario_night"
 CONF_SCENARIO_DISARM = "scenario_disarm"
 
 DATA_COORDINATOR = "coordinator"
+DATA_DIAGNOSTICS_COORDINATOR = "diagnostics_coordinator"
 DATA_UPDATE_LISTENER = "update_listener"
