@@ -6,7 +6,8 @@
         "error": {
             "cannot_connect": "Falha ao conectar",
             "invalid_auth": "Autenticação inválida",
-            "unknown": "Erro inesperado"
+            "unknown": "Erro inesperado",
+            "invalid_host": "Introduza apenas um nome de anfitrião ou endereço IP. Utilize os campos separados Porta e Utilizar HTTPS."
         },
         "step": {
             "user": {
@@ -14,7 +15,13 @@
                     "host": "Host",
                     "port": "Porta",
                     "password": "Palavra-passe",
-                    "username": "Nome de utilizador"
+                    "username": "Nome de utilizador",
+                    "ssl": "Utilizar HTTPS"
+                },
+                "data_description": {
+                    "host": "Introduza apenas o nome de anfitrião ou o endereço IP do painel, sem esquema, porta ou caminho.",
+                    "port": "A porta é sempre utilizada conforme indicada. Para HTTPS padrão, introduza 443.",
+                    "ssl": "Ative HTTPS para um painel ou proxy inverso com um certificado fidedigno. A porta não é alterada. Prefixos de caminho do proxy não são suportados."
                 }
             }
         }

@@ -60,3 +60,16 @@ To be able to bypass zones, you will need to configure a PIN to be used.
 [hacs-shield]: https://img.shields.io/badge/hacs-default-orange.svg
 [hacs-url]: https://hacs.xyz/
 
+
+## HTTP and HTTPS connections
+
+Enter only the panel hostname or IP address in **Host**, and its port in **Port**
+(default: 4202). **Use HTTPS** is off by default; existing configurations continue
+to use HTTP. Enabling HTTPS does not change the configured port.
+
+For a reverse proxy using standard HTTPS, enter `lares.example.com` as Host,
+`443` as Port, and enable **Use HTTPS**. Custom ports are supported. The proxy
+must expose the panel at the host root; path prefixes are not supported. Do not
+include a scheme, port, path or credentials in Host. Enter IPv6 addresses without
+brackets. HTTPS certificate verification remains enabled, so the certificate must
+be trusted by Home Assistant and valid for the configured host.
