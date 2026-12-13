@@ -10,8 +10,8 @@ Ksenia Lares 48IP integration for home assistant. Compatible with BTicino alarm 
 
 Platform | Description
 -- | --
-`binary_sensor` | For each zone, defaults to movement sensor.
-`sensor` | For each partition, showing the ARM status. 
+`binary_sensor` | For each zone, defaults to movement sensor. Diagnostic problem sensors for each fault the panel monitors (battery, mains power, power supply, PSTN/GSM/Ethernet/bus, fuses, bus peripherals).
+`sensor` | For each partition, showing the ARM status. Indoor/outdoor temperature when the panel reports them; diagnostic battery and power supply voltage (disabled by default, see [Panel diagnostics](#panel-diagnostics)).
 `alarm_control_panel` | ARM and disarm based on partitions and scenarios
 `switch` | Bypass zones/partitions
 
@@ -54,6 +54,11 @@ To be able to bypass zones, you will need to configure a PIN to be used.
 1. Go to [integration](https://my.home-assistant.io/redirect/integration/?domain=ksenia_lares)
 2. Click 'Configure'
 3. Enter the PIN code to use (it will need to be entered again each time the configuration screen is used).
+
+### Panel diagnostics
+Temperatures, voltages and faults are read from the panel every 60 seconds, separately from zones and partitions, so a slow diagnostics page never delays alarm updates. Entities are only created for values and faults the panel reports when the integration is set up.
+
+The battery and power supply voltage sensors are **disabled by default**. The panel reports raw values; the conversion to volts is an empirical factor calibrated on a BTicino BT-4200 16IP between 13.64 and 13.94 V, and not yet verified on Ksenia 48IP/128IP panels. To use them, go to Settings -> Devices & services -> Ksenia Lares, open the panel device, select the voltage entity under *Diagnostic* (shown when hidden/disabled entities are included), open its settings and turn on *Enabled*. Compare the value with a multimeter before relying on it.
 
 [releases-shield]: https://img.shields.io/github/v/release/johnnybegood/ha-ksenia-lares
 [license-shield]: https://img.shields.io/github/license/johnnybegood/ha-ksenia-lares

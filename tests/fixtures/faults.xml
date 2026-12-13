@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<faults>
+    <enabled>
+        <lowBattery>1</lowBattery>
+        <badBattery>1</badBattery>
+        <noPowerSupply>1</noPowerSupply>
+        <koGsm>0</koGsm>
+        <koPstn>1</koPstn>
+        <koEth>1</koEth>
+        <koBus>1</koBus>
+        <koFuses>1</koFuses>
+        <koSystem>1</koSystem>
+        <koCommunication>1</koCommunication>
+        <koZone>1</koZone>
+        <koPowerSupply>1</koPowerSupply>
+        <lowPowerSupply>1</lowPowerSupply>
+    </enabled>
+    <battery>
+        <low>0</low>
+        <bad>0</bad>
+        <voltage>56658</voltage>
+    </battery>
+    <powerSupply>
+        <no>0</no>
+        <ko>0</ko>
+        <low>0</low>
+		<voltage>57784</voltage>
+    </powerSupply>
+    <gsm>
+      <peripheral><id>0</id><description> </description><build> </build><state> </state></peripheral>
+      <networkKo>0</networkKo>
+    </gsm>
+    <pstn>
+        <peripheral><id>0</id><description>Centrale_PSTN</description><build>117</build><state>OK_PERIPHERAL</state></peripheral>
+        <networkKo>0</networkKo>
+    </pstn>
+    <ethernet>
+        <present>BT-4200 16IP</present>
+        <networkKo>0</networkKo>
+    </ethernet>
+    <bus>
+        <networkKo>0</networkKo>
+    </bus>
+    <fuses>
+        <ko>0</ko>
+    </fuses>
+    <busPeripherals>OK</busPeripherals>
+    <panelStatus>0</panelStatus>
+</faults>
