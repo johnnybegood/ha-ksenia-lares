@@ -145,6 +145,18 @@ async def test_panel_entities(hass, entry, panel, freezer):
     assert _state(hass, "binary_sensor", "lares_fault_low_battery").state == "on"
 
 
+async def test_48ip_battery_fault_with_mains_ok(hass, entry, panel):
+    """The 48IP reports a bad battery even with mains OK and no low-battery flag."""
+    panel.faults.return_value = await _client("faults_48ip_bad_battery.xml").faults()
+    await _setup(hass, entry)
+
+    fault = _state(hass, "binary_sensor", "lares_fault_bad_battery")
+    assert fault.state == "on"
+    assert fault.attributes["device_class"] == "problem"
+    for key in ("low_battery", "no_power_supply", "ko_power_supply", "low_power_supply"):
+        assert _state(hass, "binary_sensor", f"lares_fault_{key}").state == "off"
+
+
 async def test_voltage_sensors_disabled_until_enabled(hass, entry, panel):
     panel.lares_status.return_value = STATUS
     panel.faults.return_value = _faults()
