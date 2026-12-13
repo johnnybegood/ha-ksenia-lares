@@ -7,6 +7,37 @@ DEFAULT_TIMEOUT = 10
 DATA_ZONES = "ZONES"
 DATA_PARTITIONS = "PARTITIONS"
 DATA_OUTPUTS = "OUTPUTS"
+DATA_STATUS = "STATUS"
+DATA_FAULTS = "FAULTS"
+DATA_LOGS = "LOGS"
+DATA_LOG_NEW = "LOG_NEW"  # Log entries new since the previous poll, oldest first.
+
+# log10.xml <type> -> event entity event type. Observed: 2 for arm/disarm,
+# scenarios and keys, 3 for communications, bypass and maintenance, 4 for
+# panel tamper. Anything else is reported as "other".
+LOG_EVENT_TYPES = {"2": "event", "3": "system", "4": "tamper"}
+LOG_EVENT_OTHER = "other"
+
+# faults.xml: entity key -> (path of the fault flag, tag under <enabled>).
+# A flag is "1" while the fault is active; the <enabled> tag says whether
+# the panel monitors that fault at all.
+FAULT_FIELDS = {
+    "low_battery": ("battery/low", "lowBattery"),
+    "bad_battery": ("battery/bad", "badBattery"),
+    "no_power_supply": ("powerSupply/no", "noPowerSupply"),
+    "ko_power_supply": ("powerSupply/ko", "koPowerSupply"),
+    "low_power_supply": ("powerSupply/low", "lowPowerSupply"),
+    "ko_gsm": ("gsm/networkKo", "koGsm"),
+    "ko_pstn": ("pstn/networkKo", "koPstn"),
+    "ko_eth": ("ethernet/networkKo", "koEth"),
+    "ko_bus": ("bus/networkKo", "koBus"),
+    "ko_fuses": ("fuses/ko", "koFuses"),
+}
+FAULT_BUS_PERIPHERALS = "bus_peripherals"
+
+# Raw voltage readings in faults.xml divided by this give volts. Empirical:
+# calibrated against keypad readings (13.64-13.94 V) on a BT-4200 16IP.
+VOLTAGE_RAW_PER_VOLT = 4145.6
 
 ZONE_STATUS_ALARM = "ALARM"
 ZONE_STATUS_NORMAL = "NORMAL"

@@ -3,18 +3,20 @@ from datetime import timedelta
 import logging
 
 
-from homeassistant.components.binary_sensor import BinarySensorEntity
+from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
 from homeassistant.helpers.update_coordinator import (
     CoordinatorEntity,
 )
 
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
     DOMAIN,
     DATA_ZONES,
+    DATA_FAULTS,
     ZONE_BYPASS_ON,
     ZONE_STATUS_ALARM,
     ZONE_STATUS_NOT_USED,
@@ -45,6 +47,14 @@ async def async_setup_entry(
     async_add_entities(
         LaresBinarySensor(coordinator, idx, zone_descriptions[idx], device_info)
         for idx, zone in enumerate(coordinator.data[DATA_ZONES])
+    )
+
+    # One problem sensor per fault the panel monitors (enabled in faults.xml).
+    faults = coordinator.data.get(DATA_FAULTS) or {}
+    async_add_entities(
+        LaresFaultBinarySensor(coordinator, key, device_info)
+        for key, enabled in (faults.get("enabled") or {}).items()
+        if enabled
     )
 
 
@@ -94,3 +104,31 @@ class LaresBinarySensor(CoordinatorEntity, BinarySensorEntity):
         status = self._coordinator.data[DATA_ZONES][self._idx]["status"]
 
         return status != ZONE_STATUS_NOT_USED
+
+
+class LaresFaultBinarySensor(CoordinatorEntity, BinarySensorEntity):
+    """A panel fault (faults.xml): on while the fault is active."""
+
+    _attr_has_entity_name = True
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator, key: str, device_info) -> None:
+        """Initialize the fault sensor."""
+        super().__init__(coordinator)
+
+        self._key = key
+        self._attr_translation_key = key
+        self._attr_unique_id = f"lares_fault_{key}"
+        self._attr_device_info = device_info
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return True while the fault is active."""
+        faults = (self.coordinator.data or {}).get(DATA_FAULTS) or {}
+        return (faults.get("active") or {}).get(self._key)
+
+    @property
+    def available(self) -> bool:
+        """Unavailable while faults cannot be read."""
+        return super().available and self.is_on is not None
