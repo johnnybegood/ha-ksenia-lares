@@ -1,4 +1,6 @@
 """Base component for Lares"""
+import asyncio
+from functools import partial
 import logging
 import re
 from typing import Any
@@ -53,19 +55,32 @@ class LaresBase:
         self._port = port
         self._host = f"http://{host}:{self._port}"
         self._model = None
+        self._info = None
         self._zone_descriptions = None
         self._partition_descriptions = None
         self._scenario_descriptions = None
         self._output_descriptions = None
 
     async def info(self) -> dict | None:
-        """Get general info"""
+        """Get general info.
+
+        Cached after the first successful read, like the description lists:
+        setup asks for it once per platform, and each read also resolves the
+        MAC address. A failed read is not cached, so it is retried.
+        """
+        if self._info is not None:
+            return dict(self._info)
+
         response = await self.get("info/generalInfo.xml")
 
         if response is None:
             return None
 
-        mac = get_mac_address(ip=self._ip)
+        # getmac reads the ARP table and may run system commands: keep it
+        # off the event loop.
+        mac = await asyncio.get_running_loop().run_in_executor(
+            None, partial(get_mac_address, ip=self._ip)
+        )
         unique_id = str(mac)
 
         if mac is None:
@@ -82,7 +97,8 @@ class LaresBase:
             "build": response.xpath("/generalInfo/productBuildRevision")[0].text,
         }
 
-        return info
+        self._info = info
+        return dict(info)
 
     async def device_info(self) -> dict | None:
         """Get device info"""

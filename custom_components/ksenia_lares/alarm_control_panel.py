@@ -23,9 +23,11 @@ from .const import (
     DATA_COORDINATOR,
     DATA_PARTITIONS,
     DOMAIN,
+    PARTITION_STATUS_ALARM,
     PARTITION_STATUS_ARMED,
     PARTITION_STATUS_ARMED_IMMEDIATE,
     PARTITION_STATUS_ARMING,
+    PARTITION_STATUS_PENDING,
 )
 from .coordinator import LaresDataUpdateCoordinator
 
@@ -123,7 +125,14 @@ class LaresAlarmControlPanel(CoordinatorEntity, AlarmControlPanelEntity):
     @property
     def state(self) -> StateType:
         """Return the state of this panel."""
-        if self.__has_partition_with_status(PARTITION_STATUS_ARMING):
+        # An alarm or pre-alarm on any partition takes precedence over arm states.
+        if self.__has_partition_with_status([PARTITION_STATUS_ALARM]):
+            return AlarmControlPanelState.TRIGGERED
+
+        if self.__has_partition_with_status([PARTITION_STATUS_PENDING]):
+            return AlarmControlPanelState.PENDING
+
+        if self.__has_partition_with_status([PARTITION_STATUS_ARMING]):
             return AlarmControlPanelState.ARMING
 
         if self.__is_armed(CONF_PARTITION_AWAY):
