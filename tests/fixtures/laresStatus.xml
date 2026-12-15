@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<laresStatus>
+    <temperature>
+        <indoor> +20.8 C</indoor>
+        <outdoor>  +8.5 C</outdoor>
+    </temperature>
+    <gsm>
+        <operator></operator>
+        <signalStrenght>0</signalStrenght>
+        <sim1>
+            <credit>4294967295</credit>
+            <expiry>0</expiry>
+        </sim1>
+        <sim2>
+            <credit>4294967295</credit>
+            <expiry>0</expiry>
+        </sim2>
+    </gsm>
+</laresStatus>
