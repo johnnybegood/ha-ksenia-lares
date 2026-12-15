@@ -352,11 +352,13 @@ class LaresBase:
 
         _LOGGER.debug("Sending command %s", command)
 
+        # No response (connection error) or an unexpected document counts as
+        # a failed command instead of raising.
         response = await self.get(path)
-        cmd = response.xpath("/cmd")
+        cmd = response.xpath("/cmd") if response is not None else []
 
-        if cmd is None or cmd[0].text != "cmdSent":
-            _LOGGER.error("Command send failed: %s", response)
+        if not cmd or cmd[0].text != "cmdSent":
+            _LOGGER.error("Command %s failed", command)
             return False
 
         return True
