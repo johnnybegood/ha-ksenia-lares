@@ -19,6 +19,11 @@ from .const import (
     DATA_OUTPUTS,
     DATA_PARTITIONS,
     PARTITION_STATUS_DISARMED,
+    PARTITION_STATUS_ARMED,
+    PARTITION_STATUS_ARMED_IMMEDIATE,
+    PARTITION_STATUS_ARMING,
+    PARTITION_STATUS_PENDING,
+    PARTITION_STATUS_ALARM,
     ZONE_BYPASS_ON,
     ZONE_STATUS_NOT_USED,
     OUTPUT_STATUS_ON,
@@ -29,6 +34,16 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 SCAN_INTERVAL = timedelta(seconds=10)
+
+_KNOWN_PARTITION_STATUSES = frozenset({
+    PARTITION_STATUS_DISARMED,
+    PARTITION_STATUS_ARMED,
+    PARTITION_STATUS_ARMED_IMMEDIATE,
+    PARTITION_STATUS_ARMING,
+    PARTITION_STATUS_PENDING,
+    PARTITION_STATUS_ALARM,
+})
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -221,7 +236,7 @@ class LaresOutputSwitch(CoordinatorEntity, SwitchEntity):
 class LaresPartitionArmSwitch(CoordinatorEntity, SwitchEntity):
     """Arm (with exit delay) or disarm a single partition.
 
-    On while the partition is anything but disarmed (arming, armed, alarm).
+    On while arming, armed, pending or in alarm. Unknown states are unavailable.
     Disabled by default: arming bypasses the scenario mapping of the alarm
     panel, so users opt in per partition. Uses the PIN from the options.
     """
@@ -246,7 +261,10 @@ class LaresPartitionArmSwitch(CoordinatorEntity, SwitchEntity):
     @property
     def _status(self) -> str | None:
         partitions = (self.coordinator.data or {}).get(DATA_PARTITIONS) or []
-        return partitions[self._idx]["status"] if self._idx < len(partitions) else None
+        if self._idx >= len(partitions):
+            return None
+        status = partitions[self._idx].get("status")
+        return status if status in _KNOWN_PARTITION_STATUSES else None
 
     @property
     def available(self) -> bool:
@@ -255,7 +273,7 @@ class LaresPartitionArmSwitch(CoordinatorEntity, SwitchEntity):
 
     @property
     def is_on(self) -> bool | None:
-        """Return true unless the partition is disarmed."""
+        """Return the arm state, or None for an unrecognised status."""
         status = self._status
         return None if status is None else status != PARTITION_STATUS_DISARMED
 

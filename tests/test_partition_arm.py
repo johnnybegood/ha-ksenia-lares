@@ -40,7 +40,9 @@ async def test_name_and_unnamed_partitions(hass, entry, panel):
 
 
 @pytest.mark.parametrize(("status", "state"), [
-    ("DISARMED", "off"), ("EXIT", "on"), ("ARMED", "on"), ("ARMED_IMMEDIATE", "on"), ("ALARM", "on"),
+    ("DISARMED", "off"), ("EXIT", "on"), ("ARMED", "on"), ("ARMED_IMMEDIATE", "on"),
+    ("PREALARM", "on"), ("ALARM", "on"),
+    ("UNRECOGNISED", "unavailable"), ("", "unavailable"), (None, "unavailable"),
 ])
 async def test_state_from_partition(hass, entry, panel, status, state):
     panel.partitions.return_value = [{"status": status}]
