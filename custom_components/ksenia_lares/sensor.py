@@ -164,7 +164,9 @@ class LaresSensor(CoordinatorEntity, SensorEntity):
     @property
     def native_value(self):
         """Return the status of this partition."""
-        return self._coordinator.data[DATA_PARTITIONS][self._idx]["status"]
+        status = self._coordinator.data[DATA_PARTITIONS][self._idx].get("status")
+        # An invalid enum value can interrupt coordinator updates on older HA.
+        return status if status in self._attr_options else None
 
 
 class LaresPanelSensor(CoordinatorEntity, SensorEntity):

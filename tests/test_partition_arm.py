@@ -48,6 +48,9 @@ async def test_state_from_partition(hass, entry, panel, status, state):
     panel.partitions.return_value = [{"status": status}]
     entity_id = await _setup(hass, entry)
     assert hass.states.get(entity_id).state == state
+    sensor_id = er.async_get(hass).async_get_entity_id("sensor", DOMAIN, "lares_partitions_0")
+    expected = "unknown" if state == "unavailable" else status
+    assert hass.states.get(sensor_id).state == expected
 
 
 @pytest.mark.parametrize(("service", "arm"), [("turn_on", True), ("turn_off", False)])
