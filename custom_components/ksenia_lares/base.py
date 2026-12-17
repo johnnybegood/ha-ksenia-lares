@@ -18,6 +18,8 @@ from .const import (
     MANUFACTURER,
     OUTPUT_ON_VALUE,
     OUTPUT_OFF_VALUE,
+    PARTITION_ARM_VALUE,
+    PARTITION_DISARM_VALUE,
     FAULT_FIELDS,
     FAULT_BUS_PERIPHERALS,
     VOLTAGE_RAW_PER_VOLT,
@@ -311,6 +313,15 @@ class LaresBase:
 
         return await self.send_command("setOutput", code, params)
 
+    async def set_partition(self, partition: int, code: str, arm: bool) -> bool:
+        """Arm (with exit delay) or disarm a single partition, requires the alarm code"""
+        params = {
+            "partitionId": partition,  # 0-indexed, like partitionsStatus
+            "partitionValue": PARTITION_ARM_VALUE if arm else PARTITION_DISARM_VALUE,
+        }
+
+        return await self.send_command("setArmPartition", code, params)
+
     async def get_descriptions(self, path: str, element: str) -> dict | None:
         """Get descriptions"""
         response = await self.get(path)
@@ -341,11 +352,13 @@ class LaresBase:
 
         _LOGGER.debug("Sending command %s", command)
 
+        # No response (connection error) or an unexpected document counts as
+        # a failed command instead of raising.
         response = await self.get(path)
-        cmd = response.xpath("/cmd")
+        cmd = response.xpath("/cmd") if response is not None else []
 
-        if cmd is None or cmd[0].text != "cmdSent":
-            _LOGGER.error("Command send failed: %s", response)
+        if not cmd or cmd[0].text != "cmdSent":
+            _LOGGER.error("Command %s failed", command)
             return False
 
         return True

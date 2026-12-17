@@ -17,6 +17,8 @@ from custom_components.ksenia_lares.base import LaresBase
         ("bypass_zone", (0, False), "setByPassZone", "&zoneId=1&zoneValue=0"),
         ("set_output", (0, True), "setOutput", "&outputId=0&outputValue=255"),
         ("set_output", (0, False), "setOutput", "&outputId=0&outputValue=0"),
+        ("set_partition", (2, True), "setArmPartition", "&partitionId=2&partitionValue=1"),
+        ("set_partition", (2, False), "setArmPartition", "&partitionId=2&partitionValue=3"),
     ],
 )
 async def test_pin_not_logged(caplog, status, method, arguments, command, parameters):
