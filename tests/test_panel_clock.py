@@ -1,11 +1,17 @@
 """Panel clock drift and web server versions (generalInfo.xml)."""
+import asyncio
+from datetime import timedelta
 from unittest.mock import AsyncMock
 
 from homeassistant.helpers import entity_registry as er
 from lxml import etree
 
 from custom_components.ksenia_lares.base import LaresBase
-from custom_components.ksenia_lares.const import DOMAIN
+from custom_components.ksenia_lares.const import (
+    DATA_COORDINATOR,
+    DATA_DIAGNOSTICS_COORDINATOR,
+    DOMAIN,
+)
 
 # Values from a real BT-4200 16IP response: read at 22:40:29 Europe/Rome
 # (21:40:29 UTC), the panel reported 22:39:48 local time encoded as UTC.
@@ -81,3 +87,58 @@ async def test_no_sensor_without_timestamp(hass, entry, panel):
     panel.panel_clock.return_value = {**CLOCK, "timestamp": None}
     await _setup(hass, entry)
     assert _state(hass) is None
+
+
+def _coordinator(hass, key):
+    return next(iter(hass.data[DOMAIN].values()))[key]
+
+
+async def test_clock_refreshed_by_diagnostics_coordinator(hass, entry, panel, freezer):
+    await hass.config.async_set_time_zone("Europe/Rome")
+    freezer.move_to(READ_AT_UTC)
+    panel.panel_clock.return_value = CLOCK
+    await _setup(hass, entry)
+    clock_reads = panel.panel_clock.await_count
+
+    # The alarm poll does not read the clock.
+    freezer.tick(timedelta(seconds=10))
+    await _coordinator(hass, DATA_COORDINATOR).async_refresh()
+    await hass.async_block_till_done()
+    assert panel.panel_clock.await_count == clock_reads
+    assert _state(hass).state == "-41"
+
+    # The diagnostics poll does: panel clock adjusted to Home Assistant's time.
+    freezer.tick(timedelta(seconds=50))
+    panel.panel_clock.return_value = {**CLOCK, "timestamp": PANEL_TIMESTAMP + 101}
+    await _coordinator(hass, DATA_DIAGNOSTICS_COORDINATOR).async_refresh()
+    await hass.async_block_till_done()
+    assert panel.panel_clock.await_count == clock_reads + 1
+    assert _state(hass).state == "0"
+
+
+async def test_stalled_clock_does_not_delay_zones(hass, entry, panel):
+    panel.panel_clock.return_value = CLOCK
+    await _setup(hass, entry)
+
+    release = asyncio.Event()
+
+    async def stalled():
+        await release.wait()
+        return CLOCK
+
+    panel.panel_clock.side_effect = stalled
+    diagnostics = hass.async_create_task(
+        _coordinator(hass, DATA_DIAGNOSTICS_COORDINATOR).async_refresh()
+    )
+    await asyncio.sleep(0)
+
+    panel.zones.return_value = [{"status": "ALARM", "bypass": "UN_BYPASS"}]
+    async with asyncio.timeout(1):
+        await _coordinator(hass, DATA_COORDINATOR).async_refresh()
+    # No block_till_done here: it would also wait for the stalled request.
+    zone = er.async_get(hass).async_get_entity_id("binary_sensor", DOMAIN, "lares_zones_0")
+    assert hass.states.get(zone).state == "on"
+    assert not diagnostics.done()
+
+    release.set()
+    await diagnostics
