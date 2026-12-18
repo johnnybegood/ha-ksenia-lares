@@ -35,6 +35,7 @@ from .const import (
     PARTITION_STATUS_PENDING,
     PARTITION_STATUS_ALARM,
     DATA_COORDINATOR,
+    DATA_DIAGNOSTICS_COORDINATOR,
 )
 
 SCAN_INTERVAL = timedelta(seconds=10)
@@ -52,6 +53,9 @@ class LaresPanelSensorDescription(SensorEntityDescription):
     attributes: tuple[str, ...] = ()
 
 
+# The voltage sensors are disabled by default (manual opt-in): the raw-to-volt
+# factor is empirical, calibrated on a BTicino BT-4200 16IP over 13.64-13.94 V,
+# and not yet verified on Ksenia 48IP/128IP panels.
 PANEL_SENSORS = (
     LaresPanelSensorDescription(
         key="temperature_indoor",
@@ -78,6 +82,7 @@ PANEL_SENSORS = (
         native_unit_of_measurement=UnitOfElectricPotential.VOLT,
         suggested_display_precision=2,
         entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
     ),
     LaresPanelSensorDescription(
         key="power_supply_voltage",
@@ -88,6 +93,7 @@ PANEL_SENSORS = (
         native_unit_of_measurement=UnitOfElectricPotential.VOLT,
         suggested_display_precision=2,
         entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
     ),
     LaresPanelSensorDescription(
         key="drift",
@@ -126,11 +132,13 @@ async def async_setup_entry(
         for idx, zone in enumerate(coordinator.data[DATA_PARTITIONS])
     )
 
+    # Diagnostics have their own coordinator (refreshed during entry setup).
     # Only values the panel reports at setup, e.g. no outdoor probe -> no entity.
+    diagnostics = hass.data[DOMAIN][config_entry.entry_id][DATA_DIAGNOSTICS_COORDINATOR]
     async_add_entities(
-        LaresPanelSensor(coordinator, description, device_info)
+        LaresPanelSensor(diagnostics, description, device_info)
         for description in PANEL_SENSORS
-        if _panel_value(coordinator.data, description) is not None
+        if _panel_value(diagnostics.data, description) is not None
     )
 
 
@@ -176,7 +184,9 @@ class LaresSensor(CoordinatorEntity, SensorEntity):
     @property
     def native_value(self):
         """Return the status of this partition."""
-        return self._coordinator.data[DATA_PARTITIONS][self._idx]["status"]
+        status = self._coordinator.data[DATA_PARTITIONS][self._idx].get("status")
+        # An invalid enum value can interrupt coordinator updates on older HA.
+        return status if status in self._attr_options else None
 
 
 class LaresPanelSensor(CoordinatorEntity, SensorEntity):

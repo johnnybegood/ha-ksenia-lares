@@ -11,9 +11,9 @@ Ksenia Lares 48IP integration for home assistant. Compatible with BTicino alarm 
 Platform | Description
 -- | --
 `binary_sensor` | For each zone, defaults to movement sensor. Diagnostic problem sensors for each fault the panel monitors (battery, mains power, power supply, PSTN/GSM/Ethernet/bus, fuses, bus peripherals).
-`sensor` | For each partition, showing the ARM status. Indoor/outdoor temperature when the panel reports them; diagnostic battery and power supply voltage; diagnostic panel clock drift (with web server versions). 
+`sensor` | For each partition, showing the ARM status. Indoor/outdoor temperature when the panel reports them; diagnostic battery and power supply voltage (disabled by default, see [Panel diagnostics](#panel-diagnostics)); diagnostic panel clock drift (with web server versions).
 `alarm_control_panel` | ARM and disarm based on partitions and scenarios
-`switch` | Bypass zones/partitions
+`switch` | Bypass zones; control outputs; arm/disarm a single partition (disabled by default). See [Zone bypass, outputs and partition control](#zone-bypass-outputs-and-partition-control).
 
 ## Requirements
 This integration relies on the web interface to be activated, this is not always the case. Please contact your alarm intaller for more information on activation.
@@ -48,15 +48,40 @@ The KSENIA Lares alarm uses more complex scenarios then the default states of th
 
 Go to [integration](https://my.home-assistant.io/redirect/integration/?domain=ksenia_lares) to setup the mapping. 
 
-### Bypass zones
-To be able to bypass zones, you will need to configure a PIN to be used. 
+### Zone bypass, outputs and partition control
+These switches send commands with the PIN stored in the integration options; Home Assistant does not ask for a code. Without a PIN the action fails with an error and no command is sent; when the panel rejects a command, the action also fails with an error.
 
 1. Go to [integration](https://my.home-assistant.io/redirect/integration/?domain=ksenia_lares)
 2. Click 'Configure'
-3. Enter the PIN code to use (it will need to be entered again each time the configuration screen is used).
+3. Enter the PIN code to use. The saved PIN is kept when the field is left empty.
+
+Switch | ON | OFF
+-- | -- | --
+Zone bypass | Bypass (exclude) the zone | Restore the zone
+Partition arm | Arm the partition, with its exit delay | Disarm the partition
+
+The partition switches are **disabled by default**. To use one, open the panel device under Settings -> Devices & services -> Ksenia Lares, select the partition switch (shown when disabled entities are included), open its settings and turn on *Enabled*. They act directly on a single partition and do not activate the scenarios mapped for the alarm control panel. A partition switch is OFF when disarmed and ON during exit delay, while armed, during pre-alarm or in alarm. If the panel reports a missing or unrecognised status, the switch is unavailable.
+
+### Panel diagnostics
+Temperatures, voltages, faults and the panel clock are read from the panel every 60 seconds, separately from zones and partitions, so a slow diagnostics page never delays alarm updates. Entities are only created for values and faults the panel reports when the integration is set up.
+
+The battery and power supply voltage sensors are **disabled by default**. The panel reports raw values; the conversion to volts is an empirical factor calibrated on a BTicino BT-4200 16IP between 13.64 and 13.94 V, and not yet verified on Ksenia 48IP/128IP panels. To use them, go to Settings -> Devices & services -> Ksenia Lares, open the panel device, select the voltage entity under *Diagnostic* (shown when hidden/disabled entities are included), open its settings and turn on *Enabled*. Compare the value with a multimeter before relying on it.
 
 [releases-shield]: https://img.shields.io/github/v/release/johnnybegood/ha-ksenia-lares
 [license-shield]: https://img.shields.io/github/license/johnnybegood/ha-ksenia-lares
 [hacs-shield]: https://img.shields.io/badge/hacs-default-orange.svg
 [hacs-url]: https://hacs.xyz/
 
+
+## HTTP and HTTPS connections
+
+Enter only the panel hostname or IP address in **Host**, and its port in **Port**
+(default: 4202). **Use HTTPS** is off by default; existing configurations continue
+to use HTTP. Enabling HTTPS does not change the configured port.
+
+For a reverse proxy using standard HTTPS, enter `lares.example.com` as Host,
+`443` as Port, and enable **Use HTTPS**. Custom ports are supported. The proxy
+must expose the panel at the host root; path prefixes are not supported. Do not
+include a scheme, port, path or credentials in Host. Enter IPv6 addresses without
+brackets. HTTPS certificate verification remains enabled, so the certificate must
+be trusted by Home Assistant and valid for the configured host.

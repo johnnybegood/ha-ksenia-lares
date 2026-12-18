@@ -6,7 +6,8 @@
         "error": {
             "cannot_connect": "Connessione non riuscita",
             "invalid_auth": "Autenticazione non valida",
-            "unknown": "Errore imprevisto"
+            "unknown": "Errore imprevisto",
+            "invalid_host": "Inserisci solo un nome host o un indirizzo IP. Usa i campi separati Porta e Usa HTTPS."
         },
         "step": {
             "user": {
@@ -14,7 +15,13 @@
                     "host": "Host",
                     "port": "Porta",
                     "password": "Password",
-                    "username": "Nome utente"
+                    "username": "Nome utente",
+                    "ssl": "Usa HTTPS"
+                },
+                "data_description": {
+                    "host": "Inserisci solo il nome host o l’indirizzo IP della centrale, senza schema, porta o percorso.",
+                    "port": "La porta viene sempre usata come indicato. Per HTTPS standard, inserisci 443.",
+                    "ssl": "Abilita HTTPS per una centrale o un proxy inverso con un certificato attendibile. La porta non cambia. I prefissi di percorso del proxy non sono supportati."
                 }
             }
         }
@@ -35,7 +42,7 @@
                     "scenario_night": "Scenario modalità notte"
                 },
                 "data_description": {
-                    "pin": "PIN da utilizzare per l'esclusione di zone/partizioni e il controllo delle uscite",
+                    "pin": "PIN da utilizzare per l'esclusione delle zone, il controllo delle uscite e l'inserimento/disinserimento delle singole partizioni",
                     "scan_interval": "Ogni quanti secondi interrogare il pannello. Intervalli più brevi aumentano il traffico verso il pannello; intervalli più lunghi ritardano l'aggiornamento di allarme, partizioni ed esclusioni, e le attivazioni brevi delle zone possono non essere rilevate tra un'interrogazione e l'altra.",
                     "scenario_disarm": "Seleziona lo scenario da attivare per disinserire",
                     "partition_away": "Seleziona tutte le partizioni che devono essere inserite per lo stato fuori casa",
@@ -70,6 +77,9 @@
             "bus_peripherals": { "name": "Guasto periferiche bus" }
         },
         "switch": {
+            "partition_arm": {
+                "name": "Inserisci {partition}"
+            },
             "bypass": {
                 "name": "Esclusione"
             }

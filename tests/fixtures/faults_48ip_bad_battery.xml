@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!-- Sanitized Lares 48IP response. Peripheral details omitted. -->
+<faults>
+    <enabled>
+        <lowBattery>1</lowBattery>
+        <badBattery>1</badBattery>
+        <noPowerSupply>1</noPowerSupply>
+        <koGsm>1</koGsm>
+        <koPstn>1</koPstn>
+        <koEth>1</koEth>
+        <koBus>1</koBus>
+        <koFuses>1</koFuses>
+        <koSystem>1</koSystem>
+        <koCommunication>1</koCommunication>
+        <koZone>1</koZone>
+        <koPowerSupply>1</koPowerSupply>
+        <lowPowerSupply>1</lowPowerSupply>
+    </enabled>
+    <battery>
+        <low>0</low>
+        <bad>1</bad>
+        <voltage>55211</voltage>
+    </battery>
+    <powerSupply>
+        <no>0</no>
+        <ko>0</ko>
+        <low>0</low>
+        <voltage>57028</voltage>
+    </powerSupply>
+    <gsm><networkKo>0</networkKo></gsm>
+    <pstn><networkKo>0</networkKo></pstn>
+    <ethernet>
+        <present>KSENIA lares 48IP</present>
+        <networkKo>0</networkKo>
+    </ethernet>
+    <bus><networkKo>0</networkKo></bus>
+    <fuses><ko>0</ko></fuses>
+    <busPeripherals>OK</busPeripherals>
+    <panelStatus>0</panelStatus>
+</faults>

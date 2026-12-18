@@ -1,4 +1,4 @@
-"""This component provides support for Lares zone bypass."""
+"""Lares zone bypass, output and partition arm/disarm switches."""
 import logging
 from datetime import timedelta
 
@@ -17,6 +17,13 @@ from .const import (
     DOMAIN,
     DATA_ZONES,
     DATA_OUTPUTS,
+    DATA_PARTITIONS,
+    PARTITION_STATUS_DISARMED,
+    PARTITION_STATUS_ARMED,
+    PARTITION_STATUS_ARMED_IMMEDIATE,
+    PARTITION_STATUS_ARMING,
+    PARTITION_STATUS_PENDING,
+    PARTITION_STATUS_ALARM,
     ZONE_BYPASS_ON,
     ZONE_STATUS_NOT_USED,
     OUTPUT_STATUS_ON,
@@ -27,6 +34,16 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 SCAN_INTERVAL = timedelta(seconds=10)
+
+_KNOWN_PARTITION_STATUSES = frozenset({
+    PARTITION_STATUS_DISARMED,
+    PARTITION_STATUS_ARMED,
+    PARTITION_STATUS_ARMED_IMMEDIATE,
+    PARTITION_STATUS_ARMING,
+    PARTITION_STATUS_PENDING,
+    PARTITION_STATUS_ALARM,
+})
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -62,6 +79,33 @@ async def async_setup_entry(
         )
         for idx, output in enumerate(coordinator.data.get(DATA_OUTPUTS) or [])
     )
+
+    # One arm/disarm switch per named partition; disabled by default (opt-in).
+    # Missing partition status must not prevent the switches above.
+    partition_descriptions = await coordinator.client.partition_descriptions() or []
+    partitions = (coordinator.data or {}).get(DATA_PARTITIONS) or []
+    async_add_entities(
+        LaresPartitionArmSwitch(coordinator, idx, description, device_info, options)
+        for idx, description in enumerate(partition_descriptions)
+        if description and idx < len(partitions)
+    )
+
+
+async def _async_send_protected_command(coordinator, pin, send, what: str) -> None:
+    """Validate the stored PIN, send a panel command and refresh on success.
+
+    `send` is called with the PIN and returns whether the panel accepted the
+    command. Errors never include the PIN.
+    """
+    if pin is None or not str(pin).strip():
+        raise ServiceValidationError(
+            f"A PIN must be configured in the integration options to control {what}"
+        )
+
+    if not await send(pin):
+        raise HomeAssistantError(f"The panel rejected the command for {what}")
+
+    await coordinator.async_request_refresh()
 
 
 class LaresBypassSwitch(CoordinatorEntity, SwitchEntity):
@@ -99,19 +143,19 @@ class LaresBypassSwitch(CoordinatorEntity, SwitchEntity):
 
     async def async_turn_on(self, **kwargs):
         """Bypass the zone."""
-        if self._pin is None:
-            _LOGGER.error("Pin needed for bypass zone")
-            return
-
-        await self._coordinator.client.bypass_zone(self._idx, self._pin, True)
+        await self._async_bypass(True)
 
     async def async_turn_off(self, **kwargs):
-        """Unbypass the zone."""
-        if self._pin is None:
-            _LOGGER.error("Pin needed for unbypass zone")
-            return
+        """Restore (unbypass) the zone."""
+        await self._async_bypass(False)
 
-        await self._coordinator.client.bypass_zone(self._idx, self._pin, False)
+    async def _async_bypass(self, bypass: bool) -> None:
+        await _async_send_protected_command(
+            self._coordinator,
+            self._pin,
+            lambda pin: self._coordinator.client.bypass_zone(self._idx, pin, bypass),
+            f"zone {self._idx + 1}",
+        )
 
 
 class LaresOutputSwitch(CoordinatorEntity, SwitchEntity):
@@ -181,12 +225,71 @@ class LaresOutputSwitch(CoordinatorEntity, SwitchEntity):
 
     async def _async_set_output(self, turn_on: bool) -> None:
         """Send the output command and surface failures to the caller."""
-        if self._pin is None:
-            raise ServiceValidationError(
-                "A PIN must be configured in the integration options to control outputs"
-            )
+        await _async_send_protected_command(
+            self._coordinator,
+            self._pin,
+            lambda pin: self._coordinator.client.set_output(self._idx, pin, turn_on),
+            f"output {self._idx + 1}",
+        )
 
-        if not await self._coordinator.client.set_output(self._idx, self._pin, turn_on):
-            raise HomeAssistantError(f"The panel rejected the command for output {self._idx + 1}")
 
-        await self._coordinator.async_request_refresh()
+class LaresPartitionArmSwitch(CoordinatorEntity, SwitchEntity):
+    """Arm (with exit delay) or disarm a single partition.
+
+    On while arming, armed, pending or in alarm. Unknown states are unavailable.
+    Disabled by default: arming bypasses the scenario mapping of the alarm
+    panel, so users opt in per partition. Uses the PIN from the options.
+    """
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "partition_arm"
+    _attr_device_class = SwitchDeviceClass.SWITCH
+    _attr_icon = "mdi:shield-lock-outline"
+    _attr_entity_registry_enabled_default = False
+
+    def __init__(self, coordinator: LaresDataUpdateCoordinator, idx: int, description: str, device_info: dict, options: dict) -> None:
+        """Initialize the switch."""
+        super().__init__(coordinator)
+
+        self._idx = idx
+        self._pin = options[CONF_PIN]
+
+        self._attr_unique_id = f"lares_partition_arm_{idx}"
+        self._attr_device_info = device_info
+        self._attr_translation_placeholders = {"partition": description}
+
+    @property
+    def _status(self) -> str | None:
+        partitions = (self.coordinator.data or {}).get(DATA_PARTITIONS) or []
+        if self._idx >= len(partitions):
+            return None
+        status = partitions[self._idx].get("status")
+        return status if status in _KNOWN_PARTITION_STATUSES else None
+
+    @property
+    def available(self) -> bool:
+        """Unavailable while the partition status is unknown."""
+        return super().available and self._status is not None
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return the arm state, or None for an unrecognised status."""
+        status = self._status
+        return None if status is None else status != PARTITION_STATUS_DISARMED
+
+    async def async_turn_on(self, **kwargs):
+        """Arm the partition."""
+        await self._async_set(True)
+
+    async def async_turn_off(self, **kwargs):
+        """Disarm the partition."""
+        await self._async_set(False)
+
+    async def _async_set(self, arm: bool) -> None:
+        """Send the command and surface failures to the caller."""
+        await _async_send_protected_command(
+            self.coordinator,
+            self._pin,
+            lambda pin: self.coordinator.client.set_partition(self._idx, pin, arm),
+            f"partition {self._idx + 1}",
+        )

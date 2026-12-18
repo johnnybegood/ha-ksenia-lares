@@ -1,4 +1,6 @@
 """Base component for Lares"""
+import asyncio
+from functools import partial
 import logging
 import re
 from typing import Any
@@ -8,6 +10,7 @@ from getmac import get_mac_address
 from lxml import etree
 from lxml.etree import Element
 
+from homeassistant.const import CONF_SSL
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, format_mac
 
 from .const import (
@@ -15,6 +18,8 @@ from .const import (
     MANUFACTURER,
     OUTPUT_ON_VALUE,
     OUTPUT_OFF_VALUE,
+    PARTITION_ARM_VALUE,
+    PARTITION_DISARM_VALUE,
     FAULT_FIELDS,
     FAULT_BUS_PERIPHERALS,
     VOLTAGE_RAW_PER_VOLT,
@@ -49,23 +54,41 @@ class LaresBase:
         port = data["port"]
 
         self._auth = aiohttp.BasicAuth(username, password)
+
         self._ip = host
         self._port = port
-        self._host = f"http://{host}:{self._port}"
+        scheme = "https" if data.get(CONF_SSL, False) else "http"
+        # IPv6 literals need brackets in URLs, but keep the stored identity intact.
+        url_host = f"[{host}]" if ":" in host and not host.startswith("[") else host
+        self._host = f"{scheme}://{url_host}:{port}"
+
         self._model = None
+        self._info = None
         self._zone_descriptions = None
         self._partition_descriptions = None
         self._scenario_descriptions = None
         self._output_descriptions = None
 
     async def info(self) -> dict | None:
-        """Get general info"""
+        """Get general info.
+
+        Cached after the first successful read, like the description lists:
+        setup asks for it once per platform, and each read also resolves the
+        MAC address. A failed read is not cached, so it is retried.
+        """
+        if self._info is not None:
+            return dict(self._info)
+
         response = await self.get("info/generalInfo.xml")
 
         if response is None:
             return None
 
-        mac = get_mac_address(ip=self._ip)
+        # getmac reads the ARP table and may run system commands: keep it
+        # off the event loop.
+        mac = await asyncio.get_running_loop().run_in_executor(
+            None, partial(get_mac_address, ip=self._ip)
+        )
         unique_id = str(mac)
 
         if mac is None:
@@ -82,7 +105,8 @@ class LaresBase:
             "build": response.xpath("/generalInfo/productBuildRevision")[0].text,
         }
 
-        return info
+        self._info = info
+        return dict(info)
 
     async def device_info(self) -> dict | None:
         """Get device info"""
@@ -311,6 +335,15 @@ class LaresBase:
 
         return await self.send_command("setOutput", code, params)
 
+    async def set_partition(self, partition: int, code: str, arm: bool) -> bool:
+        """Arm (with exit delay) or disarm a single partition, requires the alarm code"""
+        params = {
+            "partitionId": partition,  # 0-indexed, like partitionsStatus
+            "partitionValue": PARTITION_ARM_VALUE if arm else PARTITION_DISARM_VALUE,
+        }
+
+        return await self.send_command("setArmPartition", code, params)
+
     async def get_descriptions(self, path: str, element: str) -> dict | None:
         """Get descriptions"""
         response = await self.get(path)
@@ -341,11 +374,13 @@ class LaresBase:
 
         _LOGGER.debug("Sending command %s", command)
 
+        # No response (connection error) or an unexpected document counts as
+        # a failed command instead of raising.
         response = await self.get(path)
-        cmd = response.xpath("/cmd")
+        cmd = response.xpath("/cmd") if response is not None else []
 
-        if cmd is None or cmd[0].text != "cmdSent":
-            _LOGGER.error("Command send failed: %s", response)
+        if not cmd or cmd[0].text != "cmdSent":
+            _LOGGER.error("Command %s failed", command)
             return False
 
         return True

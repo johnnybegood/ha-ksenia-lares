@@ -21,6 +21,7 @@ from .const import (
     ZONE_STATUS_ALARM,
     ZONE_STATUS_NOT_USED,
     DATA_COORDINATOR,
+    DATA_DIAGNOSTICS_COORDINATOR,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -50,9 +51,11 @@ async def async_setup_entry(
     )
 
     # One problem sensor per fault the panel monitors (enabled in faults.xml).
-    faults = coordinator.data.get(DATA_FAULTS) or {}
+    # Faults have their own coordinator (refreshed during entry setup).
+    diagnostics = hass.data[DOMAIN][config_entry.entry_id][DATA_DIAGNOSTICS_COORDINATOR]
+    faults = (diagnostics.data or {}).get(DATA_FAULTS) or {}
     async_add_entities(
-        LaresFaultBinarySensor(coordinator, key, device_info)
+        LaresFaultBinarySensor(diagnostics, key, device_info)
         for key, enabled in (faults.get("enabled") or {}).items()
         if enabled
     )
