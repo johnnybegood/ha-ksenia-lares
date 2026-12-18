@@ -11,7 +11,7 @@ Ksenia Lares 48IP integration for home assistant. Compatible with BTicino alarm 
 Platform | Description
 -- | --
 `binary_sensor` | For each zone, defaults to movement sensor. Diagnostic problem sensors for each fault the panel monitors (battery, mains power, power supply, PSTN/GSM/Ethernet/bus, fuses, bus peripherals).
-`sensor` | For each partition, showing the ARM status. Indoor/outdoor temperature when the panel reports them; diagnostic battery and power supply voltage (disabled by default, see [Panel diagnostics](#panel-diagnostics)).
+`sensor` | For each partition, showing the ARM status. Indoor/outdoor temperature when the panel reports them; diagnostic battery and power supply voltage (disabled by default, see [Panel diagnostics](#panel-diagnostics)); diagnostic panel clock drift (with web server versions).
 `alarm_control_panel` | ARM and disarm based on partitions and scenarios
 `switch` | Bypass zones; control outputs; arm/disarm a single partition (disabled by default). See [Zone bypass, outputs and partition control](#zone-bypass-outputs-and-partition-control).
 
@@ -63,7 +63,7 @@ Partition arm | Arm the partition, with its exit delay | Disarm the partition
 The partition switches are **disabled by default**. To use one, open the panel device under Settings -> Devices & services -> Ksenia Lares, select the partition switch (shown when disabled entities are included), open its settings and turn on *Enabled*. They act directly on a single partition and do not activate the scenarios mapped for the alarm control panel. A partition switch is OFF when disarmed and ON during exit delay, while armed, during pre-alarm or in alarm. If the panel reports a missing or unrecognised status, the switch is unavailable.
 
 ### Panel diagnostics
-Temperatures, voltages and faults are read from the panel every 60 seconds, separately from zones and partitions, so a slow diagnostics page never delays alarm updates. Entities are only created for values and faults the panel reports when the integration is set up.
+Temperatures, voltages, faults and the panel clock are read from the panel every 60 seconds, separately from zones and partitions, so a slow diagnostics page never delays alarm updates. Entities are only created for values and faults the panel reports when the integration is set up.
 
 The battery and power supply voltage sensors are **disabled by default**. The panel reports raw values; the conversion to volts is an empirical factor calibrated on a BTicino BT-4200 16IP between 13.64 and 13.94 V, and not yet verified on Ksenia 48IP/128IP panels. To use them, go to Settings -> Devices & services -> Ksenia Lares, open the panel device, select the voltage entity under *Diagnostic* (shown when hidden/disabled entities are included), open its settings and turn on *Enabled*. Compare the value with a multimeter before relying on it.
 
